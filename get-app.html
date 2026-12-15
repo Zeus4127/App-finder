@@ -1,23 +1,37 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>Get the App Finder app</title>
-<link rel="icon" href="icons/icon-192.png"><meta name="theme-color" content="#0f172a">
+<link rel="icon" href="icons/icon-192.png"><meta name="theme-color" content="#F6AF74">
 <style>
-:root{color-scheme:dark}
-body{margin:0;background:#0f172a;color:#f8fafc;font:17px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+:root{color-scheme:light}
+body{margin:0;background:radial-gradient(900px 420px at 90% -10%,#FFD9B0 0,transparent 60%),#F6AF74;color:#1C1917;font:17px/1.55 "Figtree","Inter",system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 main{max-width:640px;margin:0 auto;padding:32px 16px 48px}
-a{color:#67e8f9}
-h1{font-size:30px;line-height:1.2;margin:8px 0 8px}
-p.lead{color:#cbd5e1;margin:0 0 24px}
-.dl{display:block;text-align:center;background:#06b6d4;color:#0f172a;font-weight:700;font-size:19px;
- text-decoration:none;padding:16px;border-radius:10px;margin:0 0 8px}
-.dl:focus,.dl:hover{background:#67e8f9}
-.small{color:#94a3b8;font-size:14px;margin:0 0 28px;text-align:center}
-.box{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:18px 20px;margin:0 0 18px}
-.box h2{font-size:18px;margin:0 0 10px}
+a{color:#007A78;font-weight:700}
+h1{font-size:40px;line-height:1.05;letter-spacing:-.04em;font-weight:900;margin:8px 0 10px}
+p.lead{color:#4A4238;margin:0 0 24px;font-size:19px}
+.dl{display:block;text-align:center;background:#C2410C;color:#fff;font-weight:800;font-size:19px;
+ text-decoration:none;padding:17px;border-radius:99px;margin:0 0 8px;box-shadow:0 10px 20px rgba(255,91,20,.3)}
+.dl:focus,.dl:hover{background:#9A3412}
+.small{color:#5C5348;font-size:15px;margin:0 0 28px;text-align:center}
+.box{background:#FAF4EB;border-radius:24px;padding:20px 22px;margin:0 0 18px;box-shadow:0 1px 1px rgba(60,30,0,.06),0 6px 14px rgba(60,30,0,.08),0 22px 40px rgba(60,30,0,.08)}
+.box h2{font-size:21px;letter-spacing:-.02em;margin:0 0 10px}
 ol{margin:0;padding-left:22px}li{margin:0 0 8px}
 .back{display:inline-block;margin:0 0 12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px 6px;align-items:center;background:#FAF4EB;border-radius:99px;padding:8px 10px 8px 18px;margin:0 0 26px;box-shadow:0 1px 1px rgba(60,30,0,.06),0 6px 14px rgba(60,30,0,.08)}
+.bar b{font-weight:900;font-size:19px;letter-spacing:-.03em;margin-right:auto}
+.bar a{color:#1C1917;text-decoration:none;font-weight:700;padding:7px 12px;border-radius:99px}
+.bar a:hover{background:#F6AF74}
+@media (max-width:640px){.bar{border-radius:24px;padding:10px 12px}.bar b{flex-basis:100%}.bar{gap:2px}.bar a{padding:6px 9px}}
+body{background:radial-gradient(900px 420px at 90% -10%,#FFB98A 0,transparent 60%),#F6AF74}
+details.dopts{margin:28px 0 0}
+details.dopts summary{cursor:pointer;font-weight:800;color:#1C1917}
+details.dopts div{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+details.dopts button{font:700 15px inherit;font-family:inherit;border:2px solid #E3D6BF;background:#fff;border-radius:99px;padding:7px 13px;cursor:pointer}
+html[data-look="teal"] body{background:#9FD6C3} html[data-look="teal"] .dl{background:#00706E}
+html[data-look="leaf"] body{background:#BAD397} html[data-look="leaf"] .dl{background:#0A6B3C}
+html[data-look="tomato"] body{background:#EDB197} html[data-look="tomato"] .dl{background:#B3200F}
+html[data-size="large"] body{zoom:1.12}
 </style></head><body><main>
-<a class="back" href="./">&larr; Back to App Finder</a>
+<nav class="bar" aria-label="App Finder pages"><b><img src="icons/icon-192.png" alt="" width="28" height="28" style="vertical-align:-7px;border-radius:8px;margin-right:8px">App Finder</b><a href="index.html">Top picks</a><a href="my-apps.html">My apps</a><a href="ask.html">Ask</a><a href="all-apps.html">All apps</a></nav>
 <h1>Get the App Finder app</h1>
 <p class="lead">The best app and game ideas, checked every day, on your Android phone. Free. Works with no signal.</p>
 <a class="dl" href="apk/appfinder-apk.apk" download>Download for Android (0.7 MB)</a>
@@ -30,4 +44,11 @@ ol{margin:0;padding-left:22px}li{margin:0 0 8px}
 <li>Open <b>App Finder</b> from your home screen.</li></ol></div>
 <div class="box"><h2>iPhone</h2><p style="margin:0">There is no iPhone app. Open this website in Safari, tap
 <b>Share</b>, then <b>Add to Home Screen</b>.</p></div>
-</main></body></html>
+<details class="dopts"><summary>Design options</summary><div>
+<button data-k="look" data-v="">Tangerine</button><button data-k="look" data-v="teal">Teal</button><button data-k="look" data-v="leaf">Leaf</button><button data-k="look" data-v="tomato">Tomato</button>
+<button data-k="size" data-v="">Normal text</button><button data-k="size" data-v="large">Large text</button></div></details>
+</main>
+<script>(function(){var R=document.documentElement;function set(k,v){if(v)R.setAttribute('data-'+k,v);else R.removeAttribute('data-'+k);}
+try{['look','size'].forEach(function(k){var v=localStorage.getItem('af-'+k);if(v)set(k,v);});}catch(e){}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-k]');if(!b)return;set(b.dataset.k,b.dataset.v);try{localStorage.setItem('af-'+b.dataset.k,b.dataset.v);}catch(x){}});})();</script>
+</body></html>
