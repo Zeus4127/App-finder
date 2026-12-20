@@ -1,9 +1,7 @@
-/* App Finder page fixes. First added 19 Nov 2026 for phones; rewritten 15 Dec 2026 for the "Today Cards" look,
-   which now carries the phone layout itself (header, tabs, numbers, room for the Get the app button).
-   What stays here: on My apps, Ask and All apps the big numbers sit below the page's own content (af-fix.js moves
-   them), so those pages open with their own detail first. */
-html[data-afpage="other"] #strip{margin-top:8px;padding-top:24px;padding-bottom:24px}
-html[data-afpage="other"] #bar{padding-bottom:12px}
+/* App Finder page order (15 Dec 2026, gold and green look). On My apps, Ask and All apps the big numbers sit below
+   the page's own content (af-fix.js moves them), so those pages open with their own detail first.
+   The look itself, with the phone layout, is in app.css. Nothing here changes a colour or a size. */
+html[data-afpage="other"] #strip{margin-top:26px}
 html[data-afpage="other"] main{padding-bottom:8px}
-/* the Get the app button never covers the last line or the Show all buttons */
+/* a little room under a Show all button that ends a page, before the green band of numbers starts */
 .morebar:last-child{margin-bottom:24px}
