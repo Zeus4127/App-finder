@@ -37,7 +37,7 @@
 <section class="gh"><div><h1>App Finder on your phone.</h1>
 <p class="lede" style="text-wrap:balance">Today's best app and game ideas in your pocket, with one alert when a new top idea turns up. Free.</p>
 <a class="btn" href="apk/appfinder-apk.apk" download>Download for Android (2.9 MB)</a>
-<p class="small">Version 1.18. From this website, not the Play Store.</p></div>
+<p class="small">Version 1.19. From this website, not the Play Store.</p></div>
 <div class="phones"><img src="icons/phone-1.png" width="540" height="1200" alt="The app's first page with today's picks"><img src="icons/phone-2.png" width="540" height="1200" alt="One pick open in the app, with its score and the main complaint"></div></section>
 <section class="gets" aria-label="What the app does">
 <div><b>The newest scan</b><p>It fetches today's scan each time you open it.</p></div>
@@ -56,7 +56,7 @@
 <div class="panel"><b>Which phones</b><p>Android 8 or newer. No account and no sign-in.</p></div>
 <div class="panel"><b>What it asks for</b><p>Notifications for the alert, and to keep checking when the battery saver is on. You can say no to both.</p></div>
 <div class="panel"><b>Turn alerts off</b><p>Tap <b>Alerts</b> at the top of the app and untick <b>Alerts on</b>.</p></div></div></section>
-<footer class="foot"><b>App Finder</b><span>Phone app 1.18</span><span>20 Dec 2026</span></footer>
+<footer class="foot"><b>App Finder</b><span>Phone app 1.19</span><span>23 Dec 2026</span></footer>
 <script>(function(){var OPTS=[["look","Page colour",[["","Gold","#E3A83A"],["teal","Sea","#6FB3B5"],["leaf","Leaf","#A3BF5B"],["tomato","Clay","#CE7A48"]]],
   ["bar","Top bar colour",[["","Match","#2F5A3A"],["petrol","Petrol","#164950"],["clay","Clay red","#8A3322"],["moss","Moss","#4A5420"]]],
   ["cards","Card colour",[["","Cream","#F5EAD2"],["honey","Honey","#F0CB77"],["mint","Sage","#C6D7A9"],["sky","Sea mist","#B4D0CF"]]],
@@ -70,4 +70,6 @@ function draw(){pn.innerHTML='<div class="dh"><h4>Design options</h4><button typ
 return '<div><p>'+o[1]+'</p><div class="drow">'+o[2].map(function(v){return '<button type="button" class="dopt'+(v[0]===c?' on':'')+'" data-pref="'+o[0]+'" data-val="'+v[0]+'">'+(v[2]?'<i style="background:'+v[2]+'"></i>':'')+v[1]+'</button>';}).join('')+'</div></div>';}).join('')+'</div><div class="dsave" style="padding-top:14px"><div class="drow"><button type="button" class="dopt" data-do="reset">Back to standard</button></div></div><small>Remembered in this browser, on every page. Saved looks are on Top picks.</small>';}
 btn.onclick=function(){pn.hidden=!pn.hidden;btn.setAttribute('aria-expanded',!pn.hidden);if(!pn.hidden)draw();};
 pn.onclick=function(e){var d=e.target.closest('[data-do]'),b=e.target.closest('[data-pref]');if(d&&d.dataset.do==='close'){pn.hidden=true;btn.setAttribute('aria-expanded','false');btn.focus();return;}if(d)OPTS.forEach(function(o){set(o[0],'');});if(b)set(b.dataset.pref,b.dataset.val);if(d||b)draw();};})();</script>
+<style>@media (min-width:701px) and (max-width:1300px){:root[data-size="large"] .top{flex-wrap:wrap}}</style>
+<script>fetch('data/board.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){var c=document.querySelector('.top .chip'),x=d.day||(d.built_at||'').slice(0,10),m=/(\d{4})-(\d\d)-(\d\d)/.exec(x||'');if(!c||!m)return;var t=new Date(+m[1],m[2]-1,+m[3]),n=new Date();var same=t.toDateString()===n.toDateString();c.textContent=same?'Scanned today':'Scanned '+t.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][t.getMonth()];}).catch(function(){})</script>
 </body></html>

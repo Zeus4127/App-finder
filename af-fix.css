@@ -5,3 +5,10 @@ html[data-afpage="other"] #strip{margin-top:26px}
 html[data-afpage="other"] main{padding-bottom:8px}
 /* a little room under a Show all button that ends a page, before the green band of numbers starts */
 .morebar:last-child{margin-bottom:24px}
+.podium li{min-width:0}
+.podium a{min-width:0}
+.podium a>*{max-width:100%;min-width:0}
+.podium i{display:block;margin:0 0 2px}
+.podium b,.podium small{overflow-wrap:break-word;white-space:normal}
+.gripes b{white-space:nowrap;font-size:18px}
+@media (min-width:701px) and (max-width:1300px){:root[data-size="large"] .top{flex-wrap:wrap}}
