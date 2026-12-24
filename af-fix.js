@@ -17,7 +17,7 @@
   }
   function dock() {                       // 15 Dec: Get the app sits in the top bar, so it never covers the page
     var g = document.getElementById('getapp'), phone = window.matchMedia('(max-width:940px)').matches;
-    var t = document.querySelector(window.innerWidth < 701 ? '.foot' : phone ? '.tabs' : 'header.top .tools');
+    var t = document.querySelector(phone && window.innerWidth > 700 ? '.tabs' : 'header.top .tools');
     if (!g || !t || g.parentNode === t) return;
     g.removeAttribute('style');
     if (phone) t.appendChild(g); else t.insertBefore(g, t.firstChild);
