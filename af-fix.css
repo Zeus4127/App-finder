@@ -12,3 +12,7 @@ html[data-afpage="other"] main{padding-bottom:8px}
 .podium b,.podium small{overflow-wrap:break-word;white-space:normal}
 .gripes b{white-space:nowrap;font-size:18px}
 @media (min-width:701px) and (max-width:1300px){:root[data-size="large"] .top{flex-wrap:wrap}}
+
+@media (max-width:700px){.dock button small.kind{display:block!important}}
+@media (max-width:700px){:root[data-size="large"] .panel.fit table{table-layout:fixed;width:100%} :root[data-size="large"] .panel.fit.rest tr:first-child th:nth-child(2){width:50px} :root[data-size="large"] .panel.fit.rest tr:first-child th:nth-child(3){width:76px} :root[data-size="large"] .panel.fit.rest tr:first-child th:nth-child(4){width:50px} :root[data-size="large"] .panel.fit.rest td:not(:first-child),:root[data-size="large"] .panel.fit.rest th{padding-left:2px;padding-right:2px} :root[data-size="large"] .panel.fit.rest td:first-child{padding-left:42px;padding-right:4px} :root[data-size="large"] .panel.fit.rest th{white-space:normal;vertical-align:bottom}}
+@media (max-width:380px){:root[data-size="large"] .panel.fit.rest td:first-child .ic{display:none} :root[data-size="large"] .panel.fit.rest td:first-child{padding-left:2px}}
