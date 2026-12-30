@@ -1,5 +1,5 @@
-/* App Finder - hand-picked alternatives. Every id is a different app that does the same job and
-   was in the Australian store list of the daily scan when picked. Prices are not checked. */
+/* App Finder - similar apps fallback (used only when an app is not in af-swaps.json)
+   plus shared data cache with completeness validation, single-source app version/size overlay, and unified status state. */
 window.AF_ALT_INDEX=[
 {"name":"Adobe Acrobat","aliases":["acrobat","acrobat pro","adobe pdf","pdf editor","pdf reader"],"cat":"PDF & scanning","self":["apple-469337564"],"ids":["apple-1040093707","apple-1568660349","apple-388627783"]},
 {"name":"Adobe Scan","aliases":["document scanner","scanner app"],"cat":"PDF & scanning","self":[],"ids":["apple-1040093707","apple-1568660349","apple-388627783"]},
@@ -24,7 +24,6 @@ window.AF_ALT_INDEX=[
 {"name":"Procreate","aliases":["drawing app"],"cat":"Drawing & painting","self":[],"ids":["apple-450722833"]},
 {"name":"Kling AI","aliases":["kling","ai video"],"cat":"AI video making","self":["apple-6738049229"],"ids":["apple-1665024375","apple-6751294549"]},
 {"name":"Runway","aliases":["runway ml"],"cat":"AI video making","self":["apple-1665024375"],"ids":["apple-6738049229","apple-6751294549"]},
-{"name":"ChatGPT","aliases":["chat gpt","chatgpt plus","openai"],"cat":"AI chat assistants","self":["apple-6448311069"],"ids":["apple-6477489729","apple-6473753684","apple-541164041"]},
 {"name":"Dropbox","aliases":["dropbox plus"],"cat":"Cloud storage","self":["apple-327630330"],"ids":["apple-507874739","apple-477537958"]},
 {"name":"OneDrive","aliases":["microsoft onedrive"],"cat":"Cloud storage","self":["apple-477537958"],"ids":["apple-507874739","apple-327630330"]},
 {"name":"iCloud+","aliases":["icloud","icloud storage","cloud storage"],"cat":"Cloud storage","self":[],"ids":["apple-507874739","apple-477537958","apple-327630330"]},
@@ -68,40 +67,451 @@ window.AF_ALT_INDEX=[
 {"name":"MyHeritage","aliases":["my heritage"],"cat":"Family history","self":["apple-477971748"],"ids":["apple-349554263"]},
 {"name":"Netflix","aliases":["tv streaming"],"cat":"Movies & TV","self":["apple-363590051"],"ids":["apple-1119404646","apple-542088539","apple-545519333"]}
 ];
+/* Shared data pipeline:
+   1. Deduplicates same-page data fetches and validates JSON completeness BEFORE saving to IndexedDB
+   2. Preserves the last good saved copy when a download is cut off, empty, wrong-shape, or HTTP error
+   3. Separates true offline vs online incomplete/server-error vs old data vs health warning into one shared status state
+   4. Applies single-source app names, versions, availability, and measured sizes from app-version.json
+   5. Normalises residual scan wording and drops incomplete Ask category cards */
 (function(){
   if(typeof window==='undefined'||typeof window.fetch!=='function')return;
-  var origFetch=window.fetch;
-  var privRe=new RegExp(atob('XGJub25ldFxifHJ5YW4nP3Nccyp2aWJlfHJ5YW5zLXZpYmV8XGJiYWNrcm9hZHNcYg=='),'i');
-  var hostRe=new RegExp(atob('Y2xhdWRlXC5haQ=='),'i');
-  var myFile=atob('bXlfYXBwcy5qc29u');
-  window.fetch=function(input,init){
-    var url=typeof input==='string'?input:(input&&input.url?input.url:'');
-    var p=origFetch.apply(this,arguments);
-    if(url.indexOf(myFile)<0)return p;
-    return p.then(function(res){
-      if(!res||!res.ok)return res;
-      return res.clone().json().then(function(data){
-        if(data&&Array.isArray(data.apps)){
-          data.apps=data.apps.filter(function(a){
-            var s=((a.id||'')+' '+(a.name||''));
-            return !privRe.test(s);
-          }).map(function(a){
-            var copy=Object.assign({},a);
-            if(copy.play_url&&hostRe.test(copy.play_url))copy.play_url=null;
-            if(copy.apk_url&&hostRe.test(copy.apk_url))copy.apk_url=null;
-            return copy;
-          });
-          if(data.summary){
-            data.summary.apps=data.apps.length;
-            data.summary.store_apps=data.apps.filter(function(a){return a.group==='app';}).length;
-            if(privRe.test(data.summary.best||'')){
-              var best=data.apps.slice().sort(function(x,y){return (y.outlook||0)-(x.outlook||0);})[0];
-              data.summary.best=best?best.name:'';
+  var origFetch=window.fetch,DB='AppFinderSaved';
+  var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  var mem=Object.create(null);
+  var inflight=Object.create(null);
+  var net=window.AF_NET={
+    offline:navigator.onLine===false,
+    serverError:false,
+    errorKind:'',
+    httpStatus:0,
+    usingSaved:false,
+    missing:false,
+    missingFile:'',
+    failed:Object.create(null),
+    back:false,
+    day:'',
+    healthVerdict:'',
+    healthAt:'',
+    loaded:false
+  };
+
+  function tell(){try{window.dispatchEvent(new Event('af-net'));}catch(_){}}
+  function fileOf(url){var m=/(?:^|\/)(data\/[\w-]+\.json|af-swaps\.json|app-version\.json)(?:[?#]|$)/.exec(url);return m?m[1]:'';}
+  function niceDay(s){var m=/(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?Number(m[3])+' '+MONTHS[Number(m[2])-1]:'';}
+  function daysOld(s){
+    var m=/(\d{4})-(\d\d)-(\d\d)/.exec(s||'');
+    if(!m)return 0;
+    var scan=new Date(Number(m[1]),Number(m[2])-1,Number(m[3]));
+    var now=new Date();
+    var today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    return Math.round((today.getTime()-scan.getTime())/86400000);
+  }
+  function currentView(){
+    var h=(location.hash||'').replace(/^#\/?/,'').split(/[/?]/)[0];
+    return h||(document.documentElement&&document.documentElement.getAttribute('data-view'))||'tonight';
+  }
+  function isPrimaryForPage(name){
+    var v=currentView();
+    if(v==='mine')return name==='data/my_apps.json';
+    if(v==='ask')return name==='data/ask_index.json';
+    if(v==='free')return name==='af-swaps.json';
+    if(v==='getapp')return false;
+    return name==='data/board.json';
+  }
+
+  function isValidData(name,d){
+    if(!d||typeof d!=='object')return false;
+    if(name==='data/board.json'){
+      return !Array.isArray(d)&&typeof d.day==='string'&&/^\d{4}-\d\d-\d\d$/.test(d.day)&&Array.isArray(d.items)&&d.items.length>0&&Array.isArray(d.top);
+    }
+    if(name==='data/my_apps.json'){
+      return !Array.isArray(d)&&Array.isArray(d.apps)&&d.apps.length>0&&d.apps.every(function(a){return a&&typeof a.id==='string'&&typeof a.name==='string';});
+    }
+    if(name==='data/ask_index.json'){
+      return !Array.isArray(d)&&Array.isArray(d.cards)&&Array.isArray(d.facts)&&(d.cards.length>0||d.facts.length>0);
+    }
+    if(name==='data/site.json'){
+      return !Array.isArray(d)&&typeof d.title==='string'&&d.tabs&&typeof d.tabs==='object'&&!Array.isArray(d.tabs)&&Array.isArray(d.columns);
+    }
+    if(name==='data/health.json'){
+      return !Array.isArray(d)&&typeof d.verdict==='string'&&d.verdict.length>0;
+    }
+    if(name==='data/dash_feed.json'){
+      return !Array.isArray(d)&&Array.isArray(d.run_log);
+    }
+    if(name==='data/strategy.json'){
+      return !Array.isArray(d)&&d.picks&&typeof d.picks==='object';
+    }
+    if(name==='af-swaps.json'){
+      return !Array.isArray(d)&&typeof d.checked==='string'&&Array.isArray(d.items)&&d.items.length>0&&d.items[0]&&typeof d.items[0].p==='string';
+    }
+    if(name==='app-version.json'){
+      return !Array.isArray(d)&&((d.apps&&typeof d.apps==='object'&&!Array.isArray(d.apps)&&Object.keys(d.apps).length>0)||typeof d.version==='string');
+    }
+    return true;
+  }
+
+  function parseAndValidate(name,raw){
+    if(typeof raw!=='string'||!raw.trim())return {ok:false,data:null};
+    var parsed;
+    try{parsed=JSON.parse(raw);}catch(_){return {ok:false,data:null};}
+    if(!isValidData(name,parsed))return {ok:false,data:null};
+    return {ok:true,data:parsed};
+  }
+
+  function db(){return new Promise(function(ok,no){
+    if(!('indexedDB' in window))return no();
+    var q=indexedDB.open(DB,1);
+    q.onupgradeneeded=function(){q.result.createObjectStore('files');};
+    q.onsuccess=function(){ok(q.result);};q.onerror=q.onblocked=function(){no();};
+  });}
+  function keep(name,text){
+    if(!parseAndValidate(name,text).ok)return;
+    db().then(function(d){
+      var t=d.transaction('files','readwrite');t.objectStore('files').put(text,name);
+      t.oncomplete=t.onabort=t.onerror=function(){d.close();};
+    }).catch(function(){});
+  }
+  function saved(name){return db().then(function(d){return new Promise(function(ok){
+    var q=d.transaction('files').objectStore('files').get(name);
+    q.onsuccess=function(){ok(q.result);d.close();};q.onerror=function(){ok();d.close();};
+  });}).catch(function(){});}
+  function answer(text){return new Response(text,{status:200,headers:{'Content-Type':'application/json'}});}
+  function dayOf(text){var m=/"day"\s*:\s*"(\d{4}-\d\d-\d\d)"/.exec(text);return m?m[1]:'';}
+
+  function appMeta(v,id){
+    if(!v)return null;
+    if(v.apps&&v.apps[id])return v.apps[id];
+    if(id==='appfinder-apk'&&v.version){return {name:'App Finder (phone app)',available:true,version:v.version,size_mb:v.size_mb,date:v.date};}
+    return null;
+  }
+
+  function tidyMine(text){
+    return load('app-version.json').then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}).then(function(v){
+      var data=JSON.parse(text);
+      if(!data||!Array.isArray(data.apps))return text;
+      data.apps=data.apps.map(function(x){
+        var c=Object.assign({},x);
+        if(c.market&&typeof c.market.from==='string'){
+          c.market=Object.assign({},c.market,{from:c.market.from.replace(/\binstalls\b/gi,'US App Store ratings')});
+        }
+        var m=appMeta(v,c.id);
+        if(m){
+          if(m.name)c.name=m.name;
+          if(m.available===false||!m.apk_url){
+            c.apk_url=null;
+            c.apk=null;
+            c.version=null;
+            if(c.id==='appfinder-apk'&&!/coming back soon/i.test(c.what||'')){
+              c.what='This website as a phone app. Android download coming back soon — use this website in your browser for now.';
+            }
+          }else{
+            c.version=m.version||null;
+            c.apk_url=m.apk_url;
+            if(c.apk){
+              var apk=Object.assign({},c.apk);
+              if(m.size_mb!=null&&Number(m.size_mb)>0)apk.size_mb=Number(m.size_mb);
+              else delete apk.size_mb;
+              if(m.date)apk.date=m.date;
+              else delete apk.date;
+              if(m.version)apk.name=c.id==='survive-offline'?'version '+m.version:m.version;
+              else delete apk.name;
+              c.apk=apk;
             }
           }
+        }else if(c.apk){
+          var a2=Object.assign({},c.apk);
+          delete a2.size_mb;
+          c.apk=a2;
         }
-        return new Response(JSON.stringify(data),{status:res.status,statusText:res.statusText,headers:{'Content-Type':'application/json'}});
-      }).catch(function(){return res;});
+        return c;
+      });
+      if(data.summary){
+        data.summary.apps=data.apps.length;
+        data.summary.store_apps=data.apps.filter(function(x){return x.group==='app';}).length;
+      }
+      return JSON.stringify(data);
+    }).catch(function(){return text;});
+  }
+
+  function tidySite(text){
+    try{
+      var d=JSON.parse(text);
+      if(d&&d.map&&typeof d.map.x_label==='string'){
+        d.map.x_label=d.map.x_label.replace(/installs for a niche/gi,'US App Store rating counts for a kind of app');
+      }
+      return JSON.stringify(d);
+    }catch(_){return text;}
+  }
+
+  function tidyAsk(text){
+    try{
+      var d=JSON.parse(text);
+      if(d&&Array.isArray(d.cards)){
+        d.cards=d.cards.filter(function(c){
+          if(!c)return false;
+          if(c.score==null&&(c.makers==null||c.top_n==null))return false;
+          return true;
+        });
+      }
+      if(d&&Array.isArray(d.facts)){
+        d.facts=d.facts.filter(function(f){
+          var t=f&&f.text?String(f.text):'';
+          return !/:\s*makers in the top\s*,/i.test(t);
+        });
+      }
+      return JSON.stringify(d);
+    }catch(_){return text;}
+  }
+
+  function recordMeta(name,text){
+    if(name==='data/board.json'){
+      var dy=dayOf(text);
+      if(dy)net.day=dy;
+      net.loaded=true;
+    }else if(name==='data/health.json'){
+      try{
+        var h=JSON.parse(text);
+        net.healthVerdict=String(h.verdict||'').toUpperCase();
+        net.healthAt=String(h.at||'');
+      }catch(_){}
+    }
+  }
+
+  function transform(name,text){
+    if(name==='data/my_apps.json')return tidyMine(text);
+    if(name==='data/site.json')return Promise.resolve(tidySite(text));
+    if(name==='data/ask_index.json')return Promise.resolve(tidyAsk(text));
+    return Promise.resolve(text);
+  }
+
+  function useSaved(name,kind,statusCode,fail){
+    return saved(name).then(function(text){
+      var isOff=(navigator.onLine===false||kind==='offline');
+      net.failed[name]=isOff?'offline':kind;
+      if(isOff){
+        net.offline=true;
+      }else{
+        net.serverError=true;
+        net.errorKind=kind||'http';
+        net.httpStatus=statusCode||502;
+        net.offline=false;
+      }
+      var check=parseAndValidate(name,text);
+      if(check.ok){
+        net.usingSaved=true;
+        recordMeta(name,text);
+        tell();
+        return transform(name,text).then(function(out){
+          mem[name]=out;
+          return answer(out);
+        });
+      }
+      if(isPrimaryForPage(name)){
+        net.missing=true;
+        net.missingFile=name;
+      }
+      tell();
+      return fail();
     });
+  }
+
+  function load(input,init){
+    var url=typeof input==='string'?input:(input&&input.url?input.url:'');
+    var name=fileOf(url);
+    if(!name)return origFetch.call(window,input,init);
+    if(mem[name])return Promise.resolve(answer(mem[name]));
+    if(inflight[name])return inflight[name].then(function(r){return r.clone();});
+
+    var req=origFetch.call(window,input,init).then(function(res){
+      if(!res.ok){
+        return useSaved(name,'http',res.status,function(){return res;});
+      }
+      var fromSw=!!res.headers.get('x-af-saved');
+      var isOff=fromSw||navigator.onLine===false;
+      return res.text().then(function(raw){
+        var check=parseAndValidate(name,raw);
+        if(!check.ok){
+          return useSaved(name,'incomplete',502,function(){
+            return new Response('',{status:502,statusText:'Incomplete Data'});
+          });
+        }
+        recordMeta(name,raw);
+        return transform(name,raw).then(function(text){
+          mem[name]=text;
+          if(isOff){
+            net.offline=true;
+            net.usingSaved=true;
+          }else{
+            keep(name,raw);
+          }
+          tell();
+          return answer(text);
+        });
+      },function(readErr){
+        return useSaved(name,navigator.onLine===false?'offline':'incomplete',502,function(){
+          return new Response('',{status:502,statusText:'Read Error'});
+        });
+      });
+    },function(err){
+      var kind=navigator.onLine===false?'offline':'network';
+      return useSaved(name,kind,0,function(){throw err;});
+    });
+
+    inflight[name]=req;
+    req.then(function(){delete inflight[name];},function(){delete inflight[name];});
+    return req.then(function(r){return r.clone();});
+  }
+
+  function missingCopy(kind){
+    var v=currentView();
+    var isIncomplete=(kind==='incomplete');
+    if(v==='mine'){
+      return {
+        title:'My apps didn’t load',
+        body:isIncomplete
+          ?'The app list came back incomplete, so it could not be shown. Try again shortly.'
+          :'The server returned an error, so the app list could not load. Try again shortly.'
+      };
+    }
+    if(v==='ask'){
+      return {
+        title:'Ask didn’t load',
+        body:isIncomplete
+          ?'The Ask data came back incomplete, so it could not be searched right now. Try again shortly.'
+          :'The server returned an error, so the Ask data could not load. Try again shortly.'
+      };
+    }
+    if(v==='free'){
+      return {
+        title:'The list didn’t load',
+        body:isIncomplete
+          ?'Today’s list came back incomplete, so it could not be shown. Try again shortly.'
+          :'The server returned an error, so the list could not load. Try again shortly.'
+      };
+    }
+    return {
+      title:'The scan didn’t load',
+      body:isIncomplete
+        ?'Today’s scan data came back incomplete, so it could not be shown. Try again shortly.'
+        :'The server returned an error, so today’s scan could not load. Try again shortly.'
+    };
+  }
+
+  window.AF_STATUS={
+    niceDay:niceDay,
+    daysOld:daysOld,
+    isValidData:isValidData,
+    parseAndValidate:parseAndValidate,
+    get:function(){
+      var d=net.day,lbl=niceDay(d),age=d?daysOld(d):0;
+      var fault=!!net.healthVerdict&&net.healthVerdict!=='OK';
+      if(net.offline){
+        return {
+          state:'offline',
+          chipText:'You’re offline',
+          chipClass:'af-old',
+          showBanner:!(net.missing&&!net.back&&!net.usingSaved),
+          bannerKind:'offline',
+          bannerText:net.back
+            ?'You’re back online.'
+            :'You’re offline. Showing an older saved copy'+(lbl?' from '+lbl:'')+'.',
+          missingTitle:'You’re offline',
+          missingBody:'No saved copy is on this device yet. Connect to the internet and open App Finder once. After that it opens without a signal.',
+          dayLabel:lbl,
+          isFault:fault,
+          isOld:age>2
+        };
+      }
+      if(net.serverError){
+        var isInc=net.errorKind==='incomplete';
+        var mc=missingCopy(net.errorKind);
+        var olderPart=net.usingSaved
+          ?(' Showing an older saved copy'+(lbl?' from '+lbl:'')+'.')
+          :' Try again shortly.';
+        var lead=isInc
+          ?'Today’s data came back incomplete.'
+          :'Today’s update didn’t load (server error).';
+        return {
+          state:'server-error',
+          errorKind:net.errorKind||'http',
+          chipText:'Server error',
+          chipClass:'bad',
+          showBanner:!net.missing,
+          bannerKind:'error',
+          bannerText:lead+olderPart,
+          missingTitle:mc.title,
+          missingBody:mc.body,
+          dayLabel:lbl,
+          isFault:fault,
+          isOld:age>2
+        };
+      }
+      if(d&&age>2){
+        return {
+          state:'old-data',
+          chipText:'Old data · '+lbl,
+          chipClass:'warn',
+          showBanner:true,
+          bannerKind:'warn',
+          bannerText:'Showing older scan data from '+lbl+'. A newer daily scan has not loaded yet.',
+          missingTitle:'',
+          missingBody:'',
+          dayLabel:lbl,
+          isFault:fault,
+          isOld:true
+        };
+      }
+      if(fault){
+        return {
+          state:'fault',
+          chipText:lbl?'Scan warning · '+lbl:'Scan warning',
+          chipClass:'warn',
+          showBanner:false,
+          bannerKind:'warn',
+          bannerText:'The latest scan finished with a warning — check the data.',
+          missingTitle:'',
+          missingBody:'',
+          dayLabel:lbl,
+          isFault:true,
+          isOld:false
+        };
+      }
+      if(lbl){
+        return {
+          state:'ok',
+          chipText:'Scanned '+lbl,
+          chipClass:'ok',
+          showBanner:false,
+          bannerKind:'ok',
+          bannerText:'',
+          missingTitle:'',
+          missingBody:'',
+          dayLabel:lbl,
+          isFault:false,
+          isOld:false
+        };
+      }
+      return {
+        state:'loading',
+        chipText:'Loading',
+        chipClass:'',
+        showBanner:false,
+        bannerKind:'',
+        bannerText:'',
+        missingTitle:'',
+        missingBody:'',
+        dayLabel:'',
+        isFault:false,
+        isOld:false
+      };
+    },
+    ensure:function(){
+      var p1=load('data/board.json',{cache:'no-cache'}).catch(function(){});
+      var p2=load('data/health.json',{cache:'no-cache'}).catch(function(){});
+      return Promise.all([p1,p2]).then(function(){tell();return window.AF_STATUS.get();});
+    }
   };
+
+  window.fetch=load;
 })();

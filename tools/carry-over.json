@@ -1,0 +1,261 @@
+{
+  "generated_at": "2026-12-30",
+  "base_commit": "dd52f68929d234a45b5c4efc88e8c470a3de8192",
+  "allowed_app_icons": [
+    "app-bargain-finder.png",
+    "app-quiet-flights.png",
+    "app-survive-offline.png"
+  ],
+  "canonical_app_names": {
+    "appfinder-apk": "App Finder (phone app)",
+    "survive-offline": "Survive Offline",
+    "bargain-finder": "Bargain Finder",
+    "quiet-flights": "Quiet Flights"
+  },
+  "files": [
+    {
+      "path": "sw.js",
+      "mode": "exact",
+      "role": "Overwritten every daily scan — must carry into engine",
+      "must_contain": [
+        "af-wave15-v3",
+        "af-fix.js?v=15c",
+        "free-apps.html",
+        "af-swaps.json",
+        "app-version.json",
+        "isValidData"
+      ],
+      "sha256": "3834e6679a1099018a2597b44d0fc841a5c85e358ee508466d07102cf4e7250f"
+    },
+    {
+      "path": "index.html",
+      "mode": "exact",
+      "role": "Overwritten by daily scan (reverted in 6d91021) — must carry into engine",
+      "must_contain": [
+        "af-fix.css?v=15c",
+        "af-alt-index.js?v=15c",
+        "af-fix.js?v=15c"
+      ],
+      "sha256": "cbf67a3c3a598ba7e2f6a5c40ec094bb9eae7d88db082fb5c95cfe649b5ceab3"
+    },
+    {
+      "path": "my-apps.html",
+      "mode": "exact",
+      "role": "Overwritten by daily scan (reverted in 6d91021) — must carry into engine",
+      "must_contain": [
+        "af-fix.css?v=15c",
+        "af-alt-index.js?v=15c",
+        "af-fix.js?v=15c"
+      ],
+      "sha256": "4c26288d228cfcf2bfeb96f8b12d06bae739cf4ec246c02044bf5edefd457532"
+    },
+    {
+      "path": "ask.html",
+      "mode": "exact",
+      "role": "Overwritten by daily scan (reverted in 6d91021) — must carry into engine",
+      "must_contain": [
+        "af-fix.css?v=15c",
+        "af-alt-index.js?v=15c",
+        "af-fix.js?v=15c"
+      ],
+      "sha256": "9ee90bf3ceec87966a52084ba0b9003b1c9f9388c021cb3d14556b24ef8c8e2c"
+    },
+    {
+      "path": "all-apps.html",
+      "mode": "exact",
+      "role": "Overwritten by daily scan (reverted in 6d91021) — must carry into engine",
+      "must_contain": [
+        "af-fix.css?v=15c",
+        "af-alt-index.js?v=15c",
+        "af-fix.js?v=15c"
+      ],
+      "sha256": "65d2f856c1fe3dee2d8906dc31c7defaf5a98e88a2667d29b2bb0641c376a708"
+    },
+    {
+      "path": "get-app.html",
+      "mode": "exact",
+      "role": "Overwritten by daily scan (rewritten in 16d1060) — must carry into engine",
+      "must_contain": [
+        "data-view=\"getapp\"",
+        "id=\"status\"",
+        "id=\"apkNotice\"",
+        "af-fix.js?v=15c",
+        "Four pages in the app"
+      ],
+      "must_not_contain": [
+        "Download for Android (2.8 MB)",
+        "Download for Android (2.9 MB)",
+        "All four pages"
+      ],
+      "sha256": "c5779f0fd248ae9d1f190d700e0abff6c61e2a558b7e1ab71bef4e88cba6fda2"
+    },
+    {
+      "path": "free-apps.html",
+      "mode": "exact",
+      "role": "New page — add to engine output & deploy list",
+      "must_contain": [
+        "id=\"afFreeRoot\"",
+        "id=\"design\"",
+        "id=\"designpanel\"",
+        "af-fix.js?v=15c"
+      ],
+      "sha256": "92e6805386e6159085ed39d364c414b34606826e9d6c124a9d4b6550e138de3b"
+    },
+    {
+      "path": "af-fix.css",
+      "mode": "exact",
+      "role": "Overwritten by daily scan (reverted in 6d91021) — must carry into engine",
+      "must_contain": [
+        "min-width:44px",
+        "grid-column:1 / -1!important",
+        ".af-copy-btn",
+        ".af-coming-soon"
+      ],
+      "sha256": "88d63fac368a1b80f26c69a8112314ab5e9cce9b610f7bbb0214ae5188ca64de"
+    },
+    {
+      "path": "af-fix.js",
+      "mode": "exact",
+      "role": "Overwritten by daily scan (reverted in 6d91021) — must carry into engine",
+      "must_contain": [
+        "statusUI",
+        "runHealth",
+        "hydrateGetApp",
+        "syncFreeUrl",
+        "data-copy-swap",
+        "cleanInstallMeta",
+        "cantLoadHtml"
+      ],
+      "must_not_contain": [
+        "atob("
+      ],
+      "sha256": "b5bb7c2391c78d256a3550806df890c8444c0f76c018ec9911d3406b22e0abf8"
+    },
+    {
+      "path": "af-alt-index.js",
+      "mode": "exact",
+      "role": "Shared data/status layer — must carry into engine",
+      "must_contain": [
+        "window.AF_STATUS",
+        "serverError",
+        "isValidData",
+        "parseAndValidate",
+        "tidyMine",
+        "tidyAsk",
+        "tidySite"
+      ],
+      "must_not_contain": [
+        "atob("
+      ],
+      "sha256": "cd683097fc822a25c1edae46501872287eca861875de079fd8d5ec9401c2e5a4"
+    },
+    {
+      "path": "af-swaps.json",
+      "mode": "exact",
+      "role": "Curated 100-app swap data file — add to engine output & deploy list",
+      "must_contain": [
+        "A$469",
+        "A$39.99",
+        "US$19.80",
+        "https://flathub.org/apps/",
+        "https://wordpress.org/download/"
+      ],
+      "must_not_contain": [
+        "flathub.org/api/v2/appstream/",
+        "api.wordpress.org/core/version-check/"
+      ],
+      "sha256": "db3db587e916c72f57901bc43c9d21b2de93811d3de8e0353cce881033583c3a"
+    },
+    {
+      "path": "app-version.json",
+      "mode": "invariants",
+      "role": "Measured single source of truth — changes whenever tools/measure-apps.js runs; checked by meaning & rules",
+      "must_contain": [
+        "\"apps\"",
+        "\"Quiet Flights\"",
+        "\"appfinder-apk\""
+      ]
+    },
+    {
+      "path": "data/my_apps.json",
+      "mode": "invariants",
+      "role": "Daily/measured data file — engine must sync from app-version.json and avoid \"installs\" wording",
+      "must_contain": [
+        "\"Quiet Flights\""
+      ],
+      "must_not_contain": [
+        "1.2M installs"
+      ]
+    },
+    {
+      "path": "data/site.json",
+      "mode": "invariants",
+      "role": "Daily data file — engine must keep \"US App Store rating counts\" label instead of \"installs\"",
+      "must_contain": [
+        "US App Store rating counts"
+      ],
+      "must_not_contain": [
+        "installs for a niche"
+      ]
+    },
+    {
+      "path": "data/board.json",
+      "mode": "invariants",
+      "role": "Daily scan data file — checked for valid JSON, YYYY-MM-DD day, and non-empty items array"
+    },
+    {
+      "path": "data/health.json",
+      "mode": "invariants",
+      "role": "Daily scan health file — checked for valid JSON and verdict field"
+    },
+    {
+      "path": "data/ask_index.json",
+      "mode": "invariants",
+      "role": "Daily Ask index — checked for valid JSON and cards/facts arrays"
+    },
+    {
+      "path": "tools/measure-apps.js",
+      "mode": "exact",
+      "role": "Measurement script for single-source app-version.json",
+      "must_contain": [
+        "bytesToMb",
+        "syncMyApps",
+        "available"
+      ],
+      "sha256": "3059db835c84a39c4fff610a6ebd09467821e51fd3d6f2a8be9abc19658dafed"
+    },
+    {
+      "path": "tools/check-carry-over.js",
+      "mode": "exact",
+      "role": "Carry-over gate checker to run after every daily rebuild before push",
+      "must_contain": [
+        "CARRY-OVER CHECK PASSED",
+        "UNEXPECTED_APP_ICON",
+        "readNormalized"
+      ],
+      "sha256": "b73d699e14ff85358e5fc1d363a5494c793d54850cf5f8f8e500db55e2f695b0"
+    },
+    {
+      "path": "tools/make-carry-over.js",
+      "mode": "exact",
+      "role": "Manifest generator for carry-over.json",
+      "must_contain": [
+        "carry-over.json",
+        "allowed_app_icons",
+        "sha256Text"
+      ],
+      "sha256": "8dee8ace1b1cf60b25c38fef5ebc0f1baa6d7900bea32eb2744888f20bcf36e9"
+    },
+    {
+      "path": "tools/check-privacy.js",
+      "mode": "exact",
+      "role": "External-wordlist privacy scanner (fails safely when external list is missing)",
+      "must_contain": [
+        "PRIVACY CHECK BLOCKED",
+        "PRIVACY CHECK PASSED",
+        "parseZipEntries"
+      ],
+      "sha256": "399d818d9480c7d282c1487fe15e488a7e0042b58303493842f0634d6fe3d107"
+    }
+  ]
+}

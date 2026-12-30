@@ -1,8 +1,8 @@
-/* App Finder Wave 14G — Phone Layout + 3 Upgrades:
-   1. One-row filter strip. Says only what the scan knows: no prices, and complaints only where reviews were read
-   2. Hand-picked alternatives index inside Ask
-   3. Side-by-Side 2-to-3 App Comparison Drawer (<dialog>) + 'My Switch List' (saved on this device)
-   Zero private apps, zero external APIs, zero dev filenames shown to visitors. */
+/* App Finder - everything the daily scan does not write itself.
+   1. Filter strip for apps in Australia's App Store
+   2. Free instead of paid: one finder, used on free-apps.html and inside Ask
+   3. Compare 2 or 3 apps, and Saved apps (kept on this device)
+   4. Plain words, offline messages and layout fixes on top of the scan's own pages */
 
 /* ---------- Preserved App Finder Phone Fix & Title Sync ---------- */
 (function () {
@@ -33,7 +33,7 @@
 })();
 (function(){var q=new URLSearchParams(location.search).get('q');if(!q)return;var tries=0;(function go(){var s=document.getElementById('search'),rows=document.querySelector('main table tbody tr');
 if(!s||!rows){if(++tries!==60)setTimeout(go,100);return;}s.value=q;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));s.dispatchEvent(new KeyboardEvent('keyup',{key:'Enter',bubbles:true}));var h=document.querySelector('.top');if(h)h.classList.add('finding');})();})();
-(function(){var T={'#/mine':'My apps','#/ask':'Ask','#/items':'All apps'},V={mine:'#/mine',ask:'#/ask',items:'#/items'};function name(){var n=T[location.hash||V[document.documentElement.dataset.view]],w=n?n+' | App Finder':'App Finder';if(document.title!==w)document.title=w;}
+(function(){var T={'#/mine':'My apps','#/ask':'Ask','#/items':'All apps','#/free':'Free instead of paid'},V={mine:'#/mine',ask:'#/ask',items:'#/items',free:'#/free'};function name(){var n=T[location.hash||V[document.documentElement.dataset.view]],w=n?n+' | App Finder':'App Finder';if(document.title!==w)document.title=w;}
 new MutationObserver(name).observe(document.querySelector('title'),{childList:true});window.addEventListener('hashchange',name);name();})();
 
 /* ---------- Wave 14G Flagship Discovery, Instant Alternatives & Compare Engine ---------- */
@@ -60,7 +60,10 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     compareIds: [],
     switchIds: [],
     activeTab: 'compare',
-    lastAltMs: 0
+    lastAltMs: 0,
+    swaps: null,
+    topic: null,
+    altQ: ''
   };
 
   function esc(s) {
@@ -130,20 +133,19 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     return '<span class="af-pill">Not the top complaint</span>';
   }
 
+  function niceDay(s) {
+    var m = /(\d{4})-(\d\d)-(\d\d)/.exec(s || '');
+    return m ? Number(m[3]) + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m[2] - 1] : '';
+  }
+
   function pageSize() { return window.innerWidth <= 700 ? 4 : 12; }
 
   function fmtTrend(t) {
     var n = Number(t);
     if (!isFinite(n) || n === 0) return 'Steady';
     var pct = Math.round(n * 100);
-    return (pct > 0 ? '+' : '') + pct + '% (7d)';
-  }
-
-  var PRIV_RE = new RegExp(atob('XGJub25ldFxifHJ5YW4nP3Nccyp2aWJlfFxiYmFja3JvYWRzXGI='), 'i');
-  var HOST_RE = new RegExp(atob('Y2xhdWRlXC5haQ=='), 'i');
-  function isPrivateBlocked(app) {
-    var t = ((app.title || '') + ' ' + (app.url || '')).toLowerCase();
-    return PRIV_RE.test(t) || HOST_RE.test(t);
+    if (pct >= 100) return 'Climbing fast';
+    return (pct > 0 ? 'Up ' : 'Down ') + Math.abs(pct) + '% this week';
   }
 
   /* ---------- Storage: localStorage + IndexedDB mirror ('Saved on this device') ---------- */
@@ -213,7 +215,7 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
       var raw = (Array.isArray(data.items) ? data.items : []).concat(Array.isArray(data.top) ? data.top : []);
       var seen = Object.create(null);
       raw.forEach(function (it) {
-        if (!it || !it.id || it.niche || !safeUrl(it.url) || isPrivateBlocked(it)) return;
+        if (!it || !it.id || it.niche || !safeUrl(it.url)) return;
         if (seen[it.id]) return;
         seen[it.id] = true;
         state.allApps.push(it);
@@ -268,22 +270,29 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     var au = isAuStore(app);
     var url = safeUrl(app.url);
     var pills = [];
-    pills.push(au ? '<span class="af-pill">AU Store</span>' : '<span class="af-pill">Overseas chart</span>');
+    pills.push(au ? '<span class="af-pill">In Australia’s store</span>' : '<span class="af-pill">Overseas chart</span>');
     pills.push(reviewPill(app));
     if (saysOffline(app)) pills.push('<span class="af-pill">Name says offline</span>');
+
+    var scoreHtml = app.score != null
+      ? '<span class="af-score" title="Opportunity score, not a star rating" aria-label="Opportunity score ' + esc(app.score) + ' out of 100"><small>Opportunity</small>' + esc(app.score) + '</span>'
+      : '';
+    var metaParts = [esc(app.genre || 'App')];
+    if (app.value != null && String(app.value).trim() !== '') metaParts.push('Best place #' + esc(app.value));
+    metaParts.push(esc(fmtTrend(app.trend)));
 
     return (
       '<article class="af-card" data-af-id="' + esc(app.id) + '">' +
         '<div class="af-card-top">' +
           '<h3 class="af-card-title">' + esc(app.title) + '</h3>' +
-          '<span class="af-score" title="Opportunity score, not a star rating" aria-label="Opportunity score ' + esc(app.score) + ' out of 100"><small>Opportunity</small>' + esc(app.score) + '</span>' +
+          scoreHtml +
         '</div>' +
-        '<div class="af-card-meta">' + esc(app.genre || 'App') + ' · Rank #' + esc(app.value || '—') + ' · ' + esc(fmtTrend(app.trend)) + '</div>' +
+        '<div class="af-card-meta">' + metaParts.join(' · ') + '</div>' +
         '<div class="af-pills">' + pills.join('') + '</div>' +
         '<div class="af-card-acts">' +
           '<button type="button" class="af-btn' + (inCmp ? ' on' : '') + '" data-af-cmp="' + esc(app.id) + '" aria-pressed="' + (inCmp ? 'true' : 'false') + '">' + (inCmp ? '✓ Comparing' : '+ Compare') + '</button>' +
           '<button type="button" class="af-btn' + (inSw ? ' on' : '') + '" data-af-sw="' + esc(app.id) + '" aria-pressed="' + (inSw ? 'true' : 'false') + '">' + (inSw ? '★ Saved' : '☆ Save') + '</button>' +
-          (url ? '<a class="af-btn store" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + (au ? 'AU Store ↗' : 'Store ↗') + '</a>' : '') +
+          (url ? '<a class="af-btn store" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">' + 'Open store ↗' + '</a>' : '') +
         '</div>' +
       '</article>'
     );
@@ -326,18 +335,18 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     wrap.innerHTML =
       '<div class="af-nt-box">' +
         '<div class="af-nt-head">' +
-          '<div class="af-nt-title"><span class="af-nt-badge">No-Trap</span><span>AU Store Filters</span></div>' +
-          '<div class="af-nt-count" id="afNtCount" role="status" aria-live="polite">Loading AU apps…</div>' +
+          '<h2 class="af-nt-title">Filter apps in Australia\u2019s App Store</h2>' +
+          '<div class="af-nt-count" id="afNtCount" role="status" aria-live="polite">Loading apps…</div>' +
         '</div>' +
         '<div class="af-nt-row" role="group" aria-label="Filter AU apps">' +
-          '<button type="button" class="af-chip" data-nt="opp" aria-pressed="false">Top Build Opportunities</button>' +
-          '<button type="button" class="af-chip" data-nt="pay" aria-pressed="false">Paywall Not Top Complaint</button>' +
-          '<button type="button" class="af-chip" data-nt="ads" aria-pressed="false">Ads Not Top Complaint</button>' +
-          '<button type="button" class="af-chip" data-nt="offline" aria-pressed="false">Says Offline</button>' +
-          '<button type="button" class="af-chip af-chip-clear" id="afNtClear">Clear filters</button>' +
-          '<button type="button" class="af-chip af-chip-switch" id="afSwitchOpenBtn">My Switch List (0)</button>' +
+          '<button type="button" class="af-chip" data-nt="opp" aria-pressed="false">Best ideas to build</button>' +
+          '<button type="button" class="af-chip" data-nt="pay" aria-pressed="false">Paywall isn’t the main complaint</button>' +
+          '<button type="button" class="af-chip" data-nt="ads" aria-pressed="false">Ads aren’t the main complaint</button>' +
+          '<button type="button" class="af-chip" data-nt="offline" aria-pressed="false">Name says offline</button>' +
+          '<button type="button" class="af-chip af-chip-clear" id="afNtClear" hidden>Clear filters</button>' +
+          '<button type="button" class="af-chip af-chip-switch" id="afSwitchOpenBtn">Saved apps (0)</button>' +
         '</div>' +
-        '<p class="af-nt-note" id="afNtLegend">Tap a chip to filter Australian store apps. Prices are not checked.</p>' +
+        '<p class="af-nt-note" id="afNtLegend">Tap a button to filter. We don’t check prices here.</p>' +
         '<div class="af-nt-results" id="afNtResults" hidden></div>' +
       '</div>';
 
@@ -391,7 +400,9 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     var total = state.auApps.length;
     var list = getFilteredAuApps();
     var countEl = document.getElementById('afNtCount');
-    if (countEl) countEl.textContent = 'Showing ' + list.length.toLocaleString('en-AU') + ' of ' + total.toLocaleString('en-AU') + ' AU apps';
+    if (countEl) countEl.textContent = (anyFilterOn() ? list.length.toLocaleString('en-AU') + ' of ' : '') + total.toLocaleString('en-AU') + ' apps';
+    var clearBtn = document.getElementById('afNtClear');
+    if (clearBtn) clearBtn.hidden = !anyFilterOn();
 
     ['pay', 'ads', 'offline', 'opp'].forEach(function (k) {
       var b = bar.querySelector('button[data-nt="' + k + '"]');
@@ -399,7 +410,7 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     });
 
     var swBtn = document.getElementById('afSwitchOpenBtn');
-    if (swBtn) swBtn.textContent = 'My Switch List (' + state.switchIds.length + ')';
+    if (swBtn) swBtn.textContent = 'Saved apps (' + state.switchIds.length + ')';
 
     var legend = document.getElementById('afNtLegend');
     if (legend) {
@@ -410,8 +421,8 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
       if (state.filters.offline) parts.push('The app name says offline or no wifi. Not tested by us');
       legend.classList.toggle('on', parts.length > 0);
       legend.textContent = parts.length
-        ? parts.join(' · ') + '.' + (state.day ? ' Scan: ' + state.day + '.' : '')
-        : 'Tap a chip to filter Australian store apps. Prices are not checked.' + (state.day ? ' Last scan: ' + state.day + '.' : '');
+        ? parts.join(' · ') + '.' + (state.day ? ' Scan: ' + niceDay(state.day) + '.' : '')
+        : 'Tap a button to filter. We don’t check prices here.' + (state.day ? ' Last scan: ' + niceDay(state.day) + '.' : '');
     }
 
     var resEl = document.getElementById('afNtResults');
@@ -423,7 +434,7 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     }
     resEl.hidden = false;
     if (!list.length) {
-      resEl.innerHTML = '<div class="af-card" style="grid-column:1/-1"><p style="margin:0;font-weight:700">No AU apps match that combination. Tap Clear filters to broaden results.</p></div>';
+      resEl.innerHTML = '<div class="af-card" style="grid-column:1/-1"><p style="margin:0;font-weight:700">No apps match all of those. Tap Clear filters to start again.</p></div>';
       return;
     }
     var slice = list.slice(0, state.limit || pageSize());
@@ -487,132 +498,310 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     };
   }
 
-  function renderAltResults(query) {
-    var outEl = document.getElementById('afAltOut');
-    if (!outEl || !state.loaded) return;
-    var q = String(query || '').trim();
-    if (!q) {
-      outEl.hidden = true;
-      outEl.innerHTML = '';
-      return;
-    }
-    var found = findAltMatches(q);
-    state.lastAltMs = found.ms;
-    outEl.hidden = false;
+  /* ---------- Free instead of paid: the checked list ---------- */
+  var TOPICS = ['Video', 'Photos & weather', 'Music', 'Websites & design', 'Business & tradies', 'Notes & meetings', 'Security & files', 'Outdoors & travel', 'Health & learning', 'Money, TV & more'];
+  var CHECK = 'Check the price';
+  var swapsReady = null, boardReady = null;
 
-    if (!found.matches.length) {
-      /* Direct fallback search across real AU apps in the daily scan */
-      var nq = norm(q);
-      var direct = state.auApps.filter(function (a) {
-        return nq.length >= 3 && (' ' + norm(a.title)).indexOf(' ' + nq) >= 0;
-      }).slice(0, 4);
-      if (direct.length) {
-        outEl.innerHTML =
-          '<div class="af-alt-banner"><h3>No picks yet for “' + esc(q) + '”</h3><p>These AU apps have that in their name.</p></div>' +
-          '<div class="af-alt-grid">' + direct.map(renderAppCard).join('') + '</div>';
-      } else {
-        outEl.innerHTML =
-          '<div class="af-alt-banner"><h3>No picks yet for “' + esc(q) + '”</h3><p>We only list an alternative when a real match is in the scan. Open the full list below to see what we cover.</p></div>';
-      }
-      return;
-    }
-
-    var primary = found.matches[0];
-    var alts = resolveAltApps(primary);
-    var html =
-      '<div class="af-alt-banner" data-af-alt-matched="' + esc(primary.name) + '">' +
-        '<h3>' + (alts.length ? 'Alternatives to look at instead of ' : 'No picks today for ') + esc(primary.name) + '</h3>' +
-        '<p>' + esc(primary.cat) + '. ' + (alts.length ? 'Check the price in the store. We do not check it.' : 'Our picks are not in the latest scan.') + '</p>' +
-      '</div>' +
-      '<div class="af-alt-grid">' + alts.map(renderAppCard).join('') + '</div>';
-    outEl.innerHTML = html;
-
-    var box = document.getElementById('afAltBox');
-    if (box) {
-      [].forEach.call(box.querySelectorAll('.af-alt-qbtn'), function (b) {
-        b.setAttribute('aria-pressed', norm(b.getAttribute('data-alt-q')) === norm(primary.name) ? 'true' : 'false');
+  function loadSwaps() {
+    if (!swapsReady) {
+      swapsReady = fetch('af-swaps.json').then(function (r) {
+        if (!r.ok) throw new Error('HTTP ' + r.status);
+        return r.json();
+      }).then(function (d) {
+        var alt = Array.isArray(window.AF_ALT_INDEX) ? window.AF_ALT_INDEX : [];
+        d.items.forEach(function (s) {
+          s.names = [norm(s.p), norm(s.p.replace(/\(.*?\)/g, ''))];
+          (s.p.match(/\((.*?)\)/g) || []).forEach(function (x) { if (norm(x).split(' ').length > 2) s.names.push(norm(x)); });
+          alt.forEach(function (e) {
+            if ((s.names[1] + ' ').indexOf(norm(e.name) + ' ') === 0) s.names = s.names.concat(norm(e.name), (e.aliases || []).map(norm));
+          });
+        });
+        state.swaps = d;
+        return d;
       });
+      swapsReady.catch(function () { swapsReady = null; });
     }
+    return swapsReady;
+  }
+
+  function ensureBoard() {
+    if (!boardReady) { boardReady = loadDailyData(); boardReady.catch(function () { boardReady = null; }); }
+    return boardReady;
+  }
+
+  function cleanQuery(raw) {
+    var q = norm(raw);
+    var short = q.replace(/\b(is there|a|an|the|free|best|better|cheaper|open source|australian|alternatives?|replacement|instead of|replace|to|for|app|apps)\b/g, ' ').replace(/\s+/g, ' ').trim();
+    return { full: q, short: short || q };
+  }
+
+  /* Matches the paid app first, then the free app, then the kind of app */
+  function findSwaps(raw) {
+    if (!state.swaps) return [];
+    var c = cleanQuery(raw), q = c.short;
+    if (q.length < 2) return [];
+    return state.swaps.items.map(function (s) {
+      var n = 0, free = norm(s.f), cat = norm(s.c);
+      if (s.names.indexOf(q) >= 0 || s.names.indexOf(c.full) >= 0) n = 100;
+      else if (s.names.some(function (x) { return x.length > 2 && hasWords(q, x); })) n = 90;
+      else if (s.names.some(function (x) { return (' ' + x).indexOf(' ' + q) >= 0; })) n = 80;
+      else if (free && (' ' + free).indexOf(' ' + q) >= 0) n = 60;
+      else if (q.length > 2 && (' ' + cat).indexOf(' ' + q) >= 0) n = 50;
+      return { s: s, n: n };
+    }).filter(function (x) { return x.n; }).sort(function (a, b) { return b.n - a.n || a.s.id - b.s.id; }).map(function (x) { return x.s; });
+  }
+
+  function siteName(u) {
+    var h = u.replace(/^https:\/\/(www\.)?/, '').split('/')[0];
+    if (h === 'apps.apple.com') {
+      var m = /\/app\/([^/]+)\/id/.exec(u);
+      return 'App Store' + (m ? ': ' + decodeURIComponent(m[1]).replace(/-/g, ' ') : '');
+    }
+    return h;
+  }
+
+  function renderSwap(s, open) {
+    function row(k, v) { return v ? '<div><dt>' + k + '</dt><dd>' + esc(v) + '</dd></div>' : ''; }
+    var hasFree = !!String(s.f || '').trim();
+    var shareHref = 'free-apps.html?app=' + encodeURIComponent(s.p);
+    var chkDay = niceDay(s.d);
+    var chkYear = (s.d && String(s.d).length >= 4) ? String(s.d).slice(0, 4) : '';
+    var srcs = Array.isArray(s.src) ? s.src.filter(safeUrl) : [];
+    return (
+      '<details class="af-swap' + (s.ok ? '' : ' none') + '" data-swap="' + s.id + '"' + (open ? ' open' : '') + '>' +
+        '<summary>' +
+          '<span class="af-swap-cat">' + esc(s.c) + '</span>' +
+          '<span class="af-swap-paid">' + esc(s.p) + '</span>' +
+          (s.pr ? '<span class="af-swap-price"><b>Price</b> <span>' + esc(s.pr) + '</span></span>' : '') +
+          (s.ok
+            ? '<span class="af-swap-free"><b>Free instead</b> <strong>' + esc(s.f) + '</strong></span>'
+            : '<span class="af-swap-free no"><strong>No fair free swap</strong>' + (hasFree ? ' <span>Closest free app: ' + esc(s.f) + '</span>' : '') + '</span>') +
+          (s.lose ? '<span class="af-swap-lose"><b>What you lose</b> <span' + (s.ls ? ' class="af-full"' : '') + '>' + esc(s.lose) + '</span>' + (s.ls ? '<span class="af-short">' + esc(s.ls) + '</span>' : '') + '</span>' : '') +
+          '<span class="af-swap-more" aria-hidden="true"></span>' +
+        '</summary>' +
+        '<dl>' +
+          row(s.ok ? 'What you get free' : 'Why not', s.get) +
+          (hasFree ? row('Ads', s.ads === 'Not applicable' ? '' : s.ads) : '') +
+          (hasFree ? row('Works offline', s.off === 'Not applicable' ? '' : s.off) : '') +
+          (hasFree ? row('Needs an account', s.acc === 'Not applicable' ? '' : s.acc) : '') +
+          (hasFree ? row('Works on', Array.isArray(s.on) ? s.on.filter(function (x) { return x && x !== 'Not applicable'; }).join(', ') : '') : '') +
+          (chkDay ? '<div><dt>Checked</dt><dd>' + esc(chkDay) + (chkYear ? ' ' + esc(chkYear) : '') + '. Prices can change.</dd></div>' : '') +
+          (srcs.length ? '<div><dt>Where we looked</dt><dd class="af-swap-src">' + srcs.map(function (u) {
+            return '<a href="' + esc(u) + '" target="_blank" rel="noopener noreferrer">' + esc(siteName(u)) + '</a>';
+          }).join('') + '</dd></div>' : '') +
+          '<div class="af-swap-share"><button type="button" class="af-copy-btn" data-copy-swap="' + esc(shareHref) + '">Copy link</button></div>' +
+        '</dl>' +
+      '</details>'
+    );
+  }
+
+  /* For apps outside the checked list: similar apps from the daily scan. Prices not checked, and we say so. */
+  function similarApps(q) {
+    var hit = findAltMatches(q).matches[0], apps = hit ? resolveAltApps(hit) : [];
+    if (apps.length) return '<div class="af-alt-banner"><h3>We haven’t checked ' + esc(hit.name) + ' yet</h3><p>These apps do a similar job. We don’t know what they cost, so check the price in the store.</p></div><div class="af-alt-grid">' + apps.map(renderAppCard).join('') + '</div>';
+    return '<div class="af-alt-banner"><h3>We haven’t checked “' + esc(q) + '” yet</h3><p>We only list a swap after checking it. Try another name, or look through the full list.</p></div>';
+  }
+
+  function renderAltResults(query) {
+    var out = document.getElementById('afAltOut');
+    if (!out) return;
+    var q = String(query || '').trim(), full = !!document.getElementById('afFreeRoot');
+    state.altQ = q;
+    if (full) return renderFullList(out, q);
+    out.hidden = !q;
+    if (!q) { out.innerHTML = ''; return; }
+    loadSwaps().then(function () {
+      if (state.altQ !== q) return;
+      var hits = findSwaps(q).slice(0, 3);
+      if (hits.length) { out.innerHTML = hits.map(function (s, i) { return renderSwap(s, i === 0); }).join(''); return; }
+      return showSimilar(out, q);
+    }).catch(function () { out.innerHTML = cantLoadHtml(); });
+  }
+
+  function cantLoadHtml() {
+    var st = window.AF_STATUS ? window.AF_STATUS.get() : null;
+    var isOff = (st && st.state === 'offline') || navigator.onLine === false;
+    if (isOff) {
+      return '<div class="af-alt-banner"><h3>You’re offline</h3><p>The swap list is not saved on this device yet. Connect and try again.</p></div>';
+    }
+    var isInc = (window.AF_NET && window.AF_NET.errorKind === 'incomplete') || (st && st.errorKind === 'incomplete');
+    return '<div class="af-alt-banner"><h3>The list didn’t load</h3><p>' +
+      (isInc ? 'Today’s list came back incomplete. Try again shortly.' : 'The server returned an error. Try again shortly.') +
+      '</p></div>';
+  }
+
+  function showSimilar(out, q) {
+    return ensureBoard().catch(function () {}).then(function () {
+      if (state.altQ === q) out.innerHTML = q.length < 2 ? '' : similarApps(q);
+    });
+  }
+
+  function syncFreeUrl(q, t) {
+    if (!document.getElementById('afFreeRoot') || !window.history || !window.history.replaceState) return;
+    try {
+      var u = new URL(location.href);
+      if (q) u.searchParams.set('app', q); else u.searchParams.delete('app');
+      if (t !== null && t !== undefined) u.searchParams.set('topic', String(t)); else u.searchParams.delete('topic');
+      var next = u.pathname + (u.search ? u.search : '') + (u.hash || '');
+      if (next !== location.pathname + location.search + location.hash) history.replaceState(null, '', next);
+    } catch (_) {}
+  }
+
+  function renderFullList(out, q) {
+    var d = state.swaps, t = state.topic, key = q + '|' + t;
+    syncFreeUrl(q, t);
+    /* Browsing: apps with a price we could confirm come first */
+    var list = q ? findSwaps(q) : d.items.filter(function (s) { return s.pr !== CHECK; }).concat(d.items.filter(function (s) { return s.pr === CHECK; }));
+    if (state.listKey !== key) { state.listKey = key; state.shown = window.innerWidth <= 700 ? 10 : 24; }
+    if (t === 'none') list = list.filter(function (s) { return !s.ok; });
+    else if (t != null) list = list.filter(function (s) { return s.t === t; });
+    var count = document.getElementById('afSwapCount');
+    var listChk = niceDay(d.checked);
+    count.textContent = (q || t != null ? list.length + (list.length === 1 ? ' app' : ' apps') : 'All ' + list.length + ' apps') + (listChk ? '. Checked ' + listChk + ' ' + String(d.checked).slice(0, 4) : '') + '.';
+    if (!list.length) {
+      if (q && t != null && findSwaps(q).length) { out.innerHTML = '<div class="af-alt-banner"><h3>Nothing in this group</h3><p>Tap All to search the whole list.</p></div>'; return; }
+      showSimilar(out, q);
+      return;
+    }
+    out.innerHTML = '<div class="af-swap-grid">' + list.slice(0, state.shown).map(function (s) { return renderSwap(s, list.length === 1); }).join('') + '</div>' +
+      (list.length > state.shown ? '<div class="af-nt-more"><button type="button" class="af-teaser-go" id="afSwapMore">Show more (' + (list.length - state.shown) + ' left)</button></div>' : '');
+  }
+
+  function finderHtml(full) {
+    var quick = ['Canva', 'Microsoft 365', 'Photoshop', 'Audible', 'YNAB', 'Strava', 'Duolingo', 'Xero', 'Netflix'];
+    return (
+      (full ? '<h2 id="afAltHeading" class="af-vh">Find a swap</h2>' :
+        '<div class="af-alt-head"><h2 id="afAltHeading">Free instead of paid</h2></div>' +
+        '<p class="af-alt-sub">Type an app you pay for. We show the free one that does the job, and what you lose.</p>') +
+      '<form class="af-alt-form" id="afAltForm">' +
+        '<input type="search" id="afAltInput" aria-label="App you pay for" placeholder="e.g. Canva" autocomplete="off">' +
+        '<button type="submit">Find a free swap</button>' +
+      '</form>' +
+      '<div class="af-alt-quick" role="group" aria-label="' + (full ? 'Kind of app' : 'Popular apps') + '">' +
+        (full
+          ? [[null, 'All'], ['none', 'No fair free swap']].concat(TOPICS.map(function (x, i) { return [i, x]; })).map(function (x) {
+            return '<button type="button" class="af-alt-qbtn" data-topic="' + esc(x[0] === null ? '' : x[0]) + '" aria-pressed="' + (x[0] === null) + '">' + esc(x[1]) + '</button>';
+          }).join('')
+          : quick.map(function (n) { return '<button type="button" class="af-alt-qbtn" data-alt-q="' + n + '">' + n + '</button>'; }).join('')) +
+      '</div>' +
+      (full ? '<p class="af-swap-count" id="afSwapCount" role="status"></p>' : '') +
+      '<div class="af-alt-out" id="afAltOut"' + (full ? '' : ' hidden aria-live="polite"') + '></div>' +
+      (full ? '' : '<p class="af-alt-all"><a href="free-apps.html">See every app we checked</a></p>')
+    );
+  }
+
+  function wireFinder(box, full) {
+    var input = document.getElementById('afAltInput'), timer = null;
+    document.getElementById('afAltForm').addEventListener('submit', function (ev) { ev.preventDefault(); clearTimeout(timer); renderAltResults(input.value); });
+    input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(function () { renderAltResults(input.value); }, 120); });
+    box.addEventListener('click', function (ev) {
+      if (ev.target.id === 'afSwapMore') {
+        var from = state.shown;
+        state.shown += 24;
+        renderAltResults(input.value);
+        var next = box.querySelectorAll('.af-swap summary')[from];
+        if (next) next.focus({ preventScroll: true });
+        return;
+      }
+      var cp = ev.target.closest && ev.target.closest('button[data-copy-swap]');
+      if (cp) {
+        var fullUrl = new URL(cp.getAttribute('data-copy-swap'), location.href).href;
+        var done = function () { cp.textContent = 'Link copied'; setTimeout(function () { cp.textContent = 'Copy link'; }, 1800); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(fullUrl).then(done).catch(done);
+        } else { done(); }
+        return;
+      }
+      var b = ev.target.closest && ev.target.closest('.af-alt-qbtn');
+      if (!b) return;
+      if (full) {
+        var t = b.getAttribute('data-topic');
+        state.topic = t === '' ? null : t === 'none' ? 'none' : Number(t);
+        [].forEach.call(box.querySelectorAll('.af-alt-qbtn'), function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+      } else input.value = b.getAttribute('data-alt-q');
+      renderAltResults(input.value);
+    });
+    return input;
+  }
+
+  function mountFreePage() {
+    var root = document.getElementById('afFreeRoot');
+    root.innerHTML = '<p class="af-swap-count">Loading the list…</p>';
+    if (window.AF_STATUS && window.AF_STATUS.ensure) window.AF_STATUS.ensure();
+    return loadSwaps().then(function () {
+      var sp = new URLSearchParams(location.search);
+      var tParam = sp.get('topic');
+      state.topic = tParam === 'none' ? 'none' : (tParam !== null && tParam !== '' && isFinite(Number(tParam)) ? Number(tParam) : null);
+      root.innerHTML = '<section class="af-alt-panel af-free" aria-labelledby="afAltHeading">' + finderHtml(true) + '</section>';
+      var input = wireFinder(root, true);
+      if (state.topic !== null) {
+        [].forEach.call(root.querySelectorAll('.af-alt-qbtn'), function (x) {
+          x.setAttribute('aria-pressed', x.getAttribute('data-topic') === String(state.topic) ? 'true' : 'false');
+        });
+      }
+      input.value = sp.get('app') || '';
+      renderAltResults(input.value);
+    }).catch(function () {
+      var st = window.AF_STATUS ? window.AF_STATUS.get() : null;
+      var isOff = (st && st.state === 'offline') || navigator.onLine === false;
+      var isInc = !isOff && ((window.AF_NET && window.AF_NET.errorKind === 'incomplete') || (st && st.errorKind === 'incomplete'));
+      var title = isOff ? 'You’re offline' : 'The list didn’t load';
+      var body = isOff
+        ? 'No saved copy is on this device yet. Connect to the internet and open this page once. After that it works offline.'
+        : (isInc
+          ? 'Today’s list came back incomplete, so it could not be shown. Try again shortly.'
+          : 'The server returned an error, so the list could not load. Try again shortly.');
+      root.innerHTML = '<div class="af-note"><h2>' + title + '</h2><p>' + body + '</p><button type="button" onclick="location.reload()">Try again</button></div>';
+    });
+  }
+
+  function mountHomeTeaser() {
+    var hero = document.getElementById('hero'), pg = currentPage(), old = document.getElementById('afFreeTeaser');
+    if (pg !== 'top' && pg !== 'tonight') { if (old) old.remove(); return; }
+    if (old || !hero) return;
+    var el = document.createElement('section');
+    el.id = 'afFreeTeaser';
+    el.className = 'af-teaser';
+    el.setAttribute('aria-labelledby', 'afTeaserH');
+    el.innerHTML = '<div><h2 id="afTeaserH">Free instead of paid</h2><p>Paying for an app? See the free one that does the job, and what you lose.</p><a class="af-teaser-go" href="free-apps.html">See every swap</a></div><div class="af-teaser-list"></div>';
+    hero.parentNode.insertBefore(el, hero.nextSibling);
+    loadSwaps().then(function (d) {
+      var good = d.items.filter(function (s) { return s.ok; }).length;
+      el.querySelector('p').textContent = 'We checked ' + d.items.length + ' paid apps. ' + good + ' have a fair free swap. For the other ' + (d.items.length - good) + ', we say there isn’t one.';
+      el.querySelector('.af-teaser-list').innerHTML = [31, 48, 30, 94].map(function (id) {
+        var s = d.items.filter(function (x) { return x.id === id; })[0];
+        return s ? '<a href="free-apps.html?app=' + encodeURIComponent(s.p) + '"><span>' + esc(s.p) + '</span><b>' + (s.ok ? esc(s.f) : 'No fair free swap') + '</b></a>' : '';
+      }).join('');
+    }).catch(function () {});
   }
 
   function mountAskAlternatives() {
-    if (currentPage() !== 'ask') return;
-    if (document.getElementById('afAltBox')) return;
-    var main = document.getElementById('main');
-    if (!main) return;
-    var askPanel = main.querySelector('.panel.ask');
+    if (currentPage() !== 'ask' || document.getElementById('afAltBox')) return;
+    var askPanel = document.querySelector('#main .panel.ask');
     if (!askPanel) return;
-
-    var idx = Array.isArray(window.AF_ALT_INDEX) ? window.AF_ALT_INDEX : [];
-    var quickTen = ['Adobe Acrobat', 'Strava', 'AllTrails', 'CamScanner', 'Duolingo', 'Photoshop', 'Audible', 'CapCut', 'YNAB', 'WikiCamps'];
-
     var box = document.createElement('section');
     box.id = 'afAltBox';
     box.className = 'af-alt-panel';
     box.setAttribute('aria-labelledby', 'afAltHeading');
-    box.innerHTML =
-      '<div class="af-alt-head">' +
-        '<h2 id="afAltHeading">Find an alternative</h2>' +
-        '<span class="af-alt-pill-meta">' + idx.length + ' apps covered</span>' +
-      '</div>' +
-      '<p class="af-alt-sub">Type an app you want to replace. We show hand-picked apps that do the same job and are in the latest Australian scan.</p>' +
-      '<form class="af-alt-form" id="afAltForm">' +
-        '<input type="search" id="afAltInput" aria-label="Find an alternative to an app" placeholder="e.g. Adobe Acrobat, Strava, AllTrails, Photoshop, Audible…" autocomplete="off">' +
-        '<button type="submit">Find alternatives</button>' +
-      '</form>' +
-      '<div class="af-alt-quick" role="group" aria-label="Popular apps to replace">' +
-        quickTen.map(function (name) {
-          return '<button type="button" class="af-alt-qbtn" data-alt-q="' + esc(name) + '" aria-pressed="false">' + esc(name) + '</button>';
-        }).join('') +
-      '</div>' +
-      '<div class="af-alt-out" id="afAltOut" hidden aria-live="polite"></div>' +
-      '<details class="af-alt-fold" id="afAltDirFold">' +
-        '<summary><span>Browse all ' + idx.length + ' apps we cover</span><span>Tap to open</span></summary>' +
-        '<div class="af-alt-dir">' +
-          idx.map(function (e) {
-            return '<button type="button" data-alt-q="' + esc(e.name) + '">' + esc(e.name) + '</button>';
-          }).join('') +
-        '</div>' +
-      '</details>';
-
+    box.innerHTML = finderHtml(false);
     askPanel.insertAdjacentElement('afterend', box);
+    var input = wireFinder(box, false);
+    /* The page redraws itself when the scan arrives. Put back what was being looked up. */
+    if (state.altQ) { input.value = state.altQ; renderAltResults(state.altQ); }
 
-    var altInput = document.getElementById('afAltInput');
-    var altForm = document.getElementById('afAltForm');
-    var debounceTimer = null;
-
-    altForm.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      renderAltResults(altInput.value);
-    });
-    altInput.addEventListener('input', function () {
-      clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(function () { renderAltResults(altInput.value); }, 25);
-    });
-    box.addEventListener('click', function (ev) {
-      var qb = ev.target.closest && ev.target.closest('button[data-alt-q]');
-      if (!qb) return;
-      var q = qb.getAttribute('data-alt-q');
-      altInput.value = q;
-      renderAltResults(q);
-      var fold = document.getElementById('afAltDirFold');
-      if (fold && fold.open && qb.parentElement && qb.parentElement.classList.contains('af-alt-dir')) {
-        fold.open = false;
-      }
-    });
-
-    /* Also hook main Ask input (#askform / #askq) so typing an alternative query there works seamlessly */
-    var mainAskForm = document.getElementById('askform');
-    var mainAskQ = document.getElementById('askq');
-    if (mainAskForm && mainAskQ && !mainAskForm.dataset.afAltHooked) {
-      mainAskForm.dataset.afAltHooked = '1';
-      mainAskForm.addEventListener('submit', function () {
-        var val = mainAskQ.value.trim();
-        var hit = findAltMatches(val);
-        if (hit.matches.length) {
-          altInput.value = val;
-          renderAltResults(val);
-        }
+    /* Typing a paid app into the main Ask box also fills in its swap */
+    var form = document.getElementById('askform'), askQ = document.getElementById('askq');
+    if (form && askQ && !form.dataset.afAltHooked) {
+      form.dataset.afAltHooked = '1';
+      form.addEventListener('submit', function () {
+        var val = askQ.value.trim();
+        loadSwaps().then(function () {
+          var c = cleanQuery(val);
+          if (!state.swaps.items.some(function (s) { return s.names.some(function (x) { return x.length > 2 && (x === c.short || hasWords(c.full, x)); }); })) return;
+          var now = document.getElementById('afAltInput');
+          if (now) { now.value = val; renderAltResults(val); }
+        }).catch(function () {});
       });
     }
   }
@@ -640,12 +829,12 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
       var dlg = document.createElement('dialog');
       dlg.id = 'afCompareDialog';
       dlg.className = 'af-dlg';
-      dlg.setAttribute('aria-label', 'Compare apps and My Switch List');
+      dlg.setAttribute('aria-label', 'Compare apps and saved apps');
       dlg.innerHTML =
         '<div class="af-dlg-head">' +
           '<div class="af-dlg-tabs" role="tablist">' +
             '<button type="button" class="af-dlg-tab" role="tab" id="afTabCmp" data-af-tab="compare" aria-selected="true">Compare (0/3)</button>' +
-            '<button type="button" class="af-dlg-tab" role="tab" id="afTabSw" data-af-tab="switch" aria-selected="false">My Switch List (0)</button>' +
+            '<button type="button" class="af-dlg-tab" role="tab" id="afTabSw" data-af-tab="switch" aria-selected="false">Saved apps (0)</button>' +
           '</div>' +
           '<button type="button" class="af-dlg-close" id="afDlgClose">Close</button>' +
         '</div>' +
@@ -712,7 +901,7 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
       tabCmp.setAttribute('aria-selected', state.activeTab === 'compare' ? 'true' : 'false');
     }
     if (tabSw) {
-      tabSw.textContent = 'My Switch List (' + state.switchIds.length + ')';
+      tabSw.textContent = 'Saved apps (' + state.switchIds.length + ')';
       tabSw.setAttribute('aria-selected', state.activeTab === 'switch' ? 'true' : 'false');
     }
 
@@ -720,21 +909,26 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
       var saved = state.switchIds.map(function (id) { return state.byId[id]; }).filter(Boolean);
       var noteHtml =
         '<div class="af-sw-note">' +
-          '<span><strong>Saved on this device</strong> — your personal switch list stays in this browser across reloads (no account needed).</span>' +
+          '<span><strong>Saved on this device.</strong> No account needed.</span>' +
           (saved.length >= 2 ? '<button type="button" class="af-btn primary" id="afSwCmpTop">Compare top ' + Math.min(3, saved.length) + '</button>' : '') +
         '</div>';
       if (!saved.length) {
-        body.innerHTML = noteHtml + '<p style="margin:12px 0;color:#33427A;font-weight:600">No apps saved yet. Tap “☆ Save” on any app card or inside a comparison to build your switch list.</p>';
+        body.innerHTML = noteHtml + '<p style="margin:12px 0;color:#33427A;font-weight:600">No apps saved yet. Tap “☆ Save” on any app to keep it here.</p>';
         return;
       }
       body.innerHTML = noteHtml + '<div class="af-sw-list">' + saved.map(function (a) {
         var inCmp = state.compareIds.indexOf(a.id) >= 0;
         var url = safeUrl(a.url);
+        var parts = [];
+        if (a.score != null) parts.push('Opportunity score ' + esc(a.score) + '/100');
+        parts.push(esc(a.genre || 'App'));
+        parts.push(isAuStore(a) ? 'In Australia’s store' : 'Overseas chart');
+        parts.push(reviewInfo(a).read ? (a.top_complaint ? 'Top complaint: ' + esc(a.top_complaint) : 'No complaint stood out') : 'Not enough reviews yet');
         return (
           '<div class="af-sw-item" data-sw-row="' + esc(a.id) + '">' +
             '<div class="af-sw-info">' +
               '<h4>' + esc(a.title) + '</h4>' +
-              '<p>Opportunity score ' + esc(a.score) + '/100 · ' + esc(a.genre || 'App') + ' · ' + (isAuStore(a) ? 'AU Store' : 'Overseas chart') + ' · ' + (reviewInfo(a).read ? (a.top_complaint ? 'Top complaint: ' + esc(a.top_complaint) : 'No complaint stood out') : 'Not enough reviews yet') + '</p>' +
+              '<p>' + parts.join(' · ') + '</p>' +
             '</div>' +
             '<div style="display:flex;flex-wrap:wrap;gap:6px">' +
               '<button type="button" class="af-btn' + (inCmp ? ' on' : '') + '" data-af-cmp="' + esc(a.id) + '">' + (inCmp ? '✓ Comparing' : '+ Compare') + '</button>' +
@@ -749,7 +943,7 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
 
     var apps = state.compareIds.map(function (id) { return state.byId[id]; }).filter(Boolean);
     if (apps.length < 2) {
-      body.innerHTML = '<p style="margin:8px 0;font-weight:700;color:#33427A">Pick 2 or 3 apps using any “+ Compare” button to see a side-by-side breakdown of store, complaints, chart rank and opportunity score.</p>';
+      body.innerHTML = '<p style="margin:8px 0;font-weight:700;color:#33427A">Pick 2 or 3 apps using any “+ Compare” button to see them side by side.</p>';
       return;
     }
 
@@ -758,30 +952,30 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     }
 
     body.innerHTML =
-      '<p class="af-cmp-hint">Swipe table sideways to view all ' + apps.length + ' apps →</p>' +
+      '<p class="af-cmp-hint">Swipe sideways to see all ' + apps.length + ' apps →</p>' +
       '<div class="af-cmp-scroll">' +
         '<table class="af-cmp-table">' +
-          '<thead><tr><th>Field</th>' +
+          '<thead><tr><td></td>' +
             apps.map(function (a) {
               return '<th>' + esc(a.title) + '<div style="font-weight:600;font-size:12px;color:#33427A;margin-top:2px">' + esc(a.genre || 'App') + '</div></th>';
             }).join('') +
           '</tr></thead>' +
           '<tbody>' +
-            row('Opportunity Score', function (a) { return '<span class="af-cmp-score">' + esc(a.score) + '</span> <span style="color:#33427A;font-size:12.5px">/ 100</span>'; }) +
-            row('Store', function (a) { return isAuStore(a) ? '<span class="af-pill">AU Store</span>' : '<span class="af-pill">Overseas chart</span>'; }) +
+            row('Opportunity score', function (a) { return a.score != null ? '<span class="af-cmp-score">' + esc(a.score) + '</span> <span style="color:#33427A;font-size:12.5px">/ 100</span>' : '—'; }) +
+            row('Store', function (a) { return isAuStore(a) ? '<span class="af-pill">In Australia’s store</span>' : '<span class="af-pill">Overseas chart</span>'; }) +
             row('Paywall', function (a) { return signalCell(a, isPaywallTop); }) +
             row('Ads', function (a) { return signalCell(a, isAdsTop); }) +
             row('Offline', function (a) { return saysOffline(a) ? 'Name says offline (not tested)' : 'Not known'; }) +
-            row('Best Chart Rank', function (a) { var c = Number(a.countries) || 1; return '#' + esc(a.value || '—') + ' across ' + esc(c) + (c === 1 ? ' country' : ' countries'); }) +
-            row('7-Day Momentum', function (a) { return esc(fmtTrend(a.trend)); }) +
-            row('Top Complaint', function (a) { return reviewPill(a); }) +
-            row('Actions', function (a) {
+            row('Best chart place', function (a) { if (!a.value) return '—'; var c = Number(a.countries) || 1; return '#' + esc(a.value) + ' across ' + esc(c) + (c === 1 ? ' country' : ' countries'); }) +
+            row('This week', function (a) { return esc(fmtTrend(a.trend)); }) +
+            row('Top complaint', function (a) { return reviewPill(a); }) +
+            row('', function (a) {
               var inSw = state.switchIds.indexOf(a.id) >= 0;
               var url = safeUrl(a.url);
               return (
                 '<div style="display:flex;flex-wrap:wrap;gap:6px">' +
-                  (url ? '<a class="af-btn store" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Open Store ↗</a>' : '') +
-                  '<button type="button" class="af-btn' + (inSw ? ' on' : '') + '" data-af-sw="' + esc(a.id) + '">' + (inSw ? '★ In Switch List' : '☆ Save to Switch List') + '</button>' +
+                  (url ? '<a class="af-btn store" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer">Open store ↗</a>' : '') +
+                  '<button type="button" class="af-btn' + (inSw ? ' on' : '') + '" data-af-sw="' + esc(a.id) + '">' + (inSw ? '★ Saved' : '☆ Save') + '</button>' +
                   '<button type="button" class="af-btn" data-af-cmp="' + esc(a.id) + '">Remove</button>' +
                 '</div>'
               );
@@ -829,8 +1023,8 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
       btn.type = 'button';
       btn.className = 'af-inline-cmp' + (state.compareIds.indexOf(app.id) >= 0 ? ' on' : '');
       btn.setAttribute('data-af-cmp', app.id);
-      btn.style.marginLeft = '8px';
       btn.textContent = state.compareIds.indexOf(app.id) >= 0 ? '✓ Comparing' : '+ Compare';
+      firstTd.classList.add('af-hascmp');
       firstTd.appendChild(btn);
     });
   }
@@ -863,7 +1057,7 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     var dlg = document.getElementById('afCompareDialog');
     if (dlg && dlg.open) renderDialogBody();
     var swBtn = document.getElementById('afSwitchOpenBtn');
-    if (swBtn) swBtn.textContent = 'My Switch List (' + state.switchIds.length + ')';
+    if (swBtn) swBtn.textContent = 'Saved apps (' + state.switchIds.length + ')';
   }
 
   /* Global delegated click handler for + Compare / ☆ Save / Compare Top Switch List */
@@ -891,32 +1085,9 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     }
   });
 
-  /* ---------- Defensive Runtime Privacy Guard ---------- */
-  function scrubPrivateDom() {
-    var root = document.getElementById('main');
-    if (root) {
-      [].slice.call(root.querySelectorAll('a[href]')).forEach(function (a) {
-        var href = a.getAttribute('href') || '';
-        if (HOST_RE.test(href)) a.remove();
-      });
-      [].slice.call(root.querySelectorAll('article, .card, .mcard, .mycard, .panel, li, tr, .mini, [data-id]')).forEach(function (el) {
-        if (!el.parentNode || el.id === 'afAltBox' || el.id === 'afNoTrapBar') return;
-        if (el.querySelectorAll('article, .card, .mcard, .mycard, tr').length > 1) return;
-        var txt = el.textContent || '';
-        if (PRIV_RE.test(txt)) el.remove();
-      });
-    }
-    var sub = document.getElementById('sub');
-    if (sub && PRIV_RE.test(sub.textContent || '')) {
-      [].slice.call(sub.querySelectorAll('span, b, a, p, div')).forEach(function (el) {
-        if (!el.children.length && PRIV_RE.test(el.textContent || '')) el.textContent = '';
-      });
-    }
-  }
-
   function mountForCurrentPage() {
-    scrubPrivateDom();
     mountCompareTrayAndDialog();
+    mountHomeTeaser();
     mountNoTrapStrip();
     mountAskAlternatives();
     enhanceNativeCards();
@@ -924,17 +1095,19 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
   }
 
   function boot() {
-    scrubPrivateDom();
-    loadDailyData().then(function () {
+    if (document.getElementById('afFreeRoot')) { mountCompareTrayAndDialog(); mountFreePage(); return; }
+    if (document.documentElement.getAttribute('data-view') === 'getapp') return;
+    var main = document.getElementById('main');
+    if (main && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(function () {
+        mountAskAlternatives();
+        enhanceNativeCards();
+      }).observe(main, { childList: true, subtree: true });
+    }
+    mountHomeTeaser();
+    mountAskAlternatives();
+    ensureBoard().then(function () {
       mountForCurrentPage();
-      var main = document.getElementById('main');
-      if (main && typeof MutationObserver !== 'undefined') {
-        new MutationObserver(function () {
-          scrubPrivateDom();
-          mountAskAlternatives();
-          enhanceNativeCards();
-        }).observe(main, { childList: true, subtree: true });
-      }
       window.addEventListener('hashchange', function () {
         var oldBar = document.getElementById('afNoTrapBar');
         if (oldBar) oldBar.remove();
@@ -958,6 +1131,358 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     openCompare: function () { openDialog('compare'); }
   };
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { setTimeout(boot, 180); });
-  else setTimeout(boot, 180);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else setTimeout(boot, 0);
+})();
+
+/* ---------- Unified status, plain words, health check, and Design options across ALL 6 pages ---------- */
+(function () {
+  'use strict';
+  var PAGES = [['index.html', 'Top picks', 'tonight'], ['my-apps.html', 'My apps', 'mine'], ['ask.html', 'Ask', 'ask'], ['all-apps.html', 'All apps', 'items'], ['free-apps.html', 'Free apps', 'free']];
+  var net = window.AF_NET || {};
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var isFree = !!document.getElementById('afFreeRoot');
+  var isGetApp = document.documentElement.getAttribute('data-view') === 'getapp';
+
+  function all(sel, fn) { [].forEach.call(document.querySelectorAll(sel), fn); }
+  function put(el, text) { if (el && el.textContent !== text) el.textContent = text; }
+  function big(t) { var m = /([\d,.]+)%/.exec(t); return !!m && Number(m[1].replace(/,/g, '')) >= 100; }
+  function swapText(el, from, to) { if (el && el.children.length === 0 && from.test(el.textContent)) el.textContent = el.textContent.replace(from, to); }
+  function page() { return location.hash.replace(/^#\/?/, '').split(/[/?]/)[0] || document.documentElement.getAttribute('data-view') || 'tonight'; }
+
+  function nav() {
+    if (isFree || isGetApp) return;
+    var n = document.getElementById('nav');
+    if (!n) return;
+    if ((net.missing || !n.children.length) && !n.querySelector('[data-af]')) {
+      var here = page();
+      n.innerHTML = PAGES.map(function (p) { return '<a data-af href="' + p[0] + '"' + (p[2] === here ? ' aria-current="page"' : '') + '>' + p[1] + '</a>'; }).join('');
+    } else if (n.children.length && !n.querySelector('a[href="free-apps.html"]')) {
+      var a = document.createElement('a');
+      a.href = 'free-apps.html';
+      a.textContent = 'Free apps';
+      n.appendChild(a);
+    }
+  }
+
+  function hero() {
+    var h = document.getElementById('hero');
+    if (!h) return;
+    all('#hero .score', function (s) {
+      put(s.querySelector('small'), 'Opportunity score');
+      if (s.title !== 'How good a chance this is to build something better. Not a rating of the app.') s.title = 'How good a chance this is to build something better. Not a rating of the app.';
+    });
+    var ghost = h.querySelector('.cta .ghost');
+    if (ghost && ghost.getAttribute('href') !== 'free-apps.html') { ghost.href = 'free-apps.html'; ghost.textContent = 'Free instead of paid'; }
+    var up = h.querySelector('h1 span');
+    if (up && /^Up /.test(up.textContent) && big(up.textContent)) up.textContent = 'Climbing fast.';
+    var who = h.querySelector('.who small');
+    if (who && big(who.textContent)) swapText(who, /Up [\d,.]+%/, 'Climbing fast');
+    swapText(h.querySelector('.hnum'), /(\d)\.0%/, '$1%');
+    all('#hero .op li', function (li) {
+      if (big(li.textContent)) swapText(li, /Chart points up [\d,.]+%/, 'Climbing fast');
+      swapText(li, /(\d)\.0%/, '$1%');
+    });
+  }
+
+  function runHealth() {
+    var st = window.AF_STATUS ? window.AF_STATUS.get() : null;
+    if (!st || !st.isFault) return;
+    all('details.runbox > summary span, .today .tgrid b, .today .tgrid small, .today .tgrid div', function (el) {
+      if (el.children.length === 0) {
+        if (/all worked/i.test(el.textContent)) el.textContent = el.textContent.replace(/all worked/gi, 'finished with a warning');
+        if (/\b\d+\s+of\s+\d+\s+steps worked\b/i.test(el.textContent)) el.textContent = el.textContent.replace(/steps worked/gi, 'steps ran · health check flagged a warning');
+      }
+    });
+  }
+
+  function lists() {
+    all('#main .mini small', function (s) {
+      if (!/in the charts/.test(s.textContent) || !big(s.textContent)) return;
+      s.textContent = s.textContent.replace(/up [\d,.]+% in the charts/, 'climbing fast');
+    });
+    all('#main .sechead p', function (p) { swapText(p, /^Climbing fast, no clear complaint yet$/, 'Climbing fast, no clear complaint yet. The number is the opportunity score.'); });
+    all('.keyline b', function (b) { if (b.textContent === 'Score') b.textContent = 'Opportunity score'; });
+    all('#main th a[data-sort="score"]', function (a) { if (window.innerWidth > 700) put(a, 'Opportunity score'); });
+    var cols = document.querySelectorAll('#main table tr:first-child th'), at = -1;
+    [].forEach.call(cols, function (th, i) { if (th.querySelector('[data-sort="trend"]')) at = i; });
+    if (at >= 0) all('#main tbody tr td:nth-child(' + (at + 1) + ')', function (td) { if (!/^-/.test(td.textContent) && big(td.textContent)) td.textContent = 'More than doubled'; });
+    all('#main tr.dt dl > div', function (d) { var dd = d.querySelector('dd'); if (/^7-day/.test(d.textContent) && !/^-/.test(dd.textContent) && big(dd.textContent)) dd.textContent = 'More than doubled'; });
+    /* phones: Compare lives inside the opened row, so the list stays short */
+    all('#main tr.dt', function (tr) {
+      var b = tr.previousElementSibling && tr.previousElementSibling.querySelector('.af-inline-cmp'), cell = tr.querySelector('td');
+      if (b && cell && !cell.querySelector('.af-inline-cmp')) { var c = b.cloneNode(true); cell.appendChild(c); }
+    });
+  }
+
+  /* Clean missing size, version, or middot fragments on install buttons and card details */
+  function cleanInstallMeta(raw) {
+    return String(raw || '')
+      .split('·')
+      .map(function (seg) { return seg.trim(); })
+      .filter(function (seg) {
+        if (!seg) return false;
+        if (/^(?:(?:null|undefined|NaN|0(?:\.0+)?)\s*)?MB$/i.test(seg)) return false;
+        if (/^v(?:ersion)?\s*(?:null|undefined|NaN)?$/i.test(seg)) return false;
+        if (/^(?:null|undefined|NaN)$/i.test(seg)) return false;
+        return true;
+      })
+      .join(' · ');
+  }
+
+  /* My apps wording, coming-soon status, & missing size/version hygiene */
+  function mine() {
+    if (page() !== 'mine') return;
+    var help = document.querySelector('#sub .help');
+    if (help) swapText(help.querySelector('span'), /you have made/, 'we have made');
+    all('#main .mtiles small', function (s) { swapText(s, /^release tests passed: 0$/, 'none has passed its release test yet'); });
+    all('#main .mbtn small', function (s) {
+      var cleaned = cleanInstallMeta(s.textContent);
+      if (!cleaned) s.remove();
+      else if (s.textContent !== cleaned) s.textContent = cleaned;
+    });
+    all('#main .mt .chip', function (c) {
+      var cleaned = cleanInstallMeta(c.textContent);
+      if (!cleaned) c.remove();
+      else if (c.textContent !== cleaned) c.textContent = cleaned;
+    });
+    all('#main .mcard details li.muted', function (li) {
+      var cleaned = cleanInstallMeta(li.textContent);
+      if (!cleaned) li.remove();
+      else if (li.textContent !== cleaned) li.textContent = cleaned;
+    });
+    all('#main .mcard', function (card) {
+      var h = card.querySelector('h3, h4');
+      if (!h || !/App Finder \(phone app\)/i.test(h.textContent) || card.querySelector('.mbtn')) return;
+      [].forEach.call(card.querySelectorAll('span, div, p'), function (el) {
+        if (el.children.length === 0 && /^No public download$/i.test(el.textContent.trim())) {
+          el.textContent = 'Coming back soon';
+        }
+      });
+    });
+  }
+
+  /* Unified status chip and banner across ALL 6 pages */
+  function statusUI() {
+    if (!window.AF_STATUS) return;
+    var st = window.AF_STATUS.get();
+    var c = document.getElementById('status') || document.querySelector('.top .chip');
+    if (c && st.chipText && st.state !== 'loading') {
+      put(c, st.chipText);
+      c.classList.remove('ok', 'warn', 'bad', 'af-old');
+      if (st.chipClass) c.classList.add(st.chipClass);
+      c.setAttribute('data-af-state', st.state);
+    }
+
+    var bar = document.getElementById('afOffline');
+    if (!st.showBanner) {
+      if (bar) bar.remove();
+    } else {
+      if (!bar) {
+        bar = document.createElement('div');
+        bar.id = 'afOffline';
+        bar.setAttribute('role', 'status');
+        var top = document.querySelector('header.top');
+        if (top && top.parentNode) top.parentNode.insertBefore(bar, top.nextSibling);
+      }
+      bar.className = 'af-status-bar ' + (st.bannerKind || '');
+      bar.setAttribute('data-af-state', st.state);
+      if (st.state === 'offline' && net.back) {
+        if (!bar.querySelector('button')) {
+          bar.innerHTML = 'You’re back online. <button type="button">Load the newest scan</button>';
+          bar.querySelector('button').onclick = function () { location.reload(); };
+        }
+      } else if (st.state === 'server-error') {
+        if (!bar.querySelector('button') || bar.getAttribute('data-msg') !== st.bannerText) {
+          bar.setAttribute('data-msg', st.bannerText);
+          bar.innerHTML = '';
+          bar.appendChild(document.createTextNode(st.bannerText + ' '));
+          var rb = document.createElement('button');
+          rb.type = 'button';
+          rb.textContent = 'Try again';
+          rb.onclick = function () { location.reload(); };
+          bar.appendChild(rb);
+        }
+      } else {
+        put(bar, st.bannerText);
+      }
+    }
+
+    if (isFree || isGetApp) return;
+    var mainEl = document.getElementById('main');
+    var hasEmptyShell = !!(mainEl && /Nothing scored yet/i.test(mainEl.textContent) && (net.serverError || net.offline));
+    if (!net.missing && !hasEmptyShell) {
+      document.documentElement.removeAttribute('data-afnodata');
+      var oldNo = document.getElementById('afNoData');
+      if (oldNo) oldNo.remove();
+      return;
+    }
+    document.documentElement.setAttribute('data-afnodata', '');
+    var main = mainEl;
+    if (main) {
+      var el = document.getElementById('afNoData');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'afNoData';
+        el.className = 'af-note';
+        main.insertBefore(el, main.firstChild);
+      }
+      var sig = st.state + '|' + st.missingTitle;
+      if (el.getAttribute('data-sig') !== sig) {
+        el.setAttribute('data-sig', sig);
+        el.innerHTML = '<h2></h2><p></p><button type="button">Try again</button>';
+        el.querySelector('h2').textContent = st.missingTitle || 'The scan didn’t load';
+        el.querySelector('p').textContent = st.missingBody || 'Try again shortly.';
+        el.querySelector('button').onclick = function () { location.reload(); };
+      }
+    }
+  }
+
+  function ask() {
+    if (page() === 'ask') swapText(document.querySelector('#sub .help b'), /Each line says which file and date it came from\./, 'Each line says where it came from and when.');
+  }
+
+  /* Single-source app-version.json hydration for get-app.html
+     - Shows plain 'coming back soon' notice with no download link when APK is unavailable
+     - Leaves out missing size or missing version neatly (never shows empty MB or empty Version) */
+  function hydrateGetApp() {
+    if (!isGetApp) return;
+    function showComingSoon() {
+      var notice = document.getElementById('apkNotice');
+      var a = document.getElementById('apk');
+      var meta = document.getElementById('apkMeta');
+      var note = document.getElementById('apkInstallNote');
+      if (notice) notice.hidden = false;
+      if (a) { a.hidden = true; a.removeAttribute('href'); }
+      if (meta) meta.hidden = true;
+      if (note) note.hidden = false;
+      all('[data-ver]', function (e) { e.textContent = ''; });
+      all('[data-ver-wrap]', function (e) { e.hidden = true; });
+      var vd = document.querySelector('[data-verday]');
+      if (vd) { vd.textContent = ''; vd.hidden = true; }
+    }
+    fetch('app-version.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (v) {
+      var app = v && v.apps ? v.apps['appfinder-apk'] : v;
+      if (!app || app.available === false || !app.apk_url) {
+        showComingSoon();
+        return;
+      }
+      var ver = (app.version && String(app.version).trim()) ? String(app.version).trim() : '';
+      var size = (app.size_mb != null && Number(app.size_mb) > 0) ? Number(app.size_mb) : null;
+      var notice = document.getElementById('apkNotice');
+      var meta = document.getElementById('apkMeta');
+      var note = document.getElementById('apkInstallNote');
+      if (notice) notice.hidden = true;
+      if (meta) meta.hidden = false;
+      if (note) note.hidden = true;
+      all('[data-ver]', function (e) { e.textContent = ver; });
+      all('[data-ver-wrap]', function (e) { e.hidden = !ver; });
+      var m = /(\d{4})-(\d\d)-(\d\d)/.exec(app.date || '');
+      var vd = document.querySelector('[data-verday]');
+      if (vd) {
+        if (m) { vd.textContent = Number(m[3]) + ' ' + MONTHS[Number(m[2]) - 1] + ' ' + m[1]; vd.hidden = false; }
+        else { vd.textContent = ''; vd.hidden = true; }
+      }
+      var a = document.getElementById('apk');
+      if (a) {
+        a.hidden = false;
+        a.href = app.apk_url + (ver ? '?v=' + encodeURIComponent(ver) : '');
+        a.textContent = size ? 'Download for Android (' + size + ' MB)' : 'Download for Android';
+      }
+    }).catch(function () { showComingSoon(); });
+  }
+
+  /* Shared Design options panel for standalone pages (free-apps.html and get-app.html) */
+  function wireStandaloneDesign() {
+    if (!isFree && !isGetApp) return;
+    var btn = document.getElementById('design'), pn = document.getElementById('designpanel');
+    if (!btn || !pn || btn.dataset.afDesign) return;
+    btn.dataset.afDesign = '1';
+    var WARM = {
+      bar: [['', 'Match', ''], ['petrol', 'Petrol', '#164950'], ['clay', 'Clay red', '#8A3322'], ['moss', 'Moss', '#4A5420']],
+      cards: [['', 'Cream', '#F5EAD2'], ['honey', 'Honey', '#F0CB77'], ['mint', 'Sage', '#C6D7A9'], ['sky', 'Sea mist', '#B4D0CF']]
+    };
+    var MATCH = { '': '#0B2A9C', gold: '#2F5A3A', teal: '#164950', leaf: '#2C5230', tomato: '#7A2A1E' };
+    var OPTS = [
+      ['look', 'Page colour', [['', 'Blue', '#1746E0'], ['gold', 'Gold', '#E3A83A'], ['teal', 'Sea', '#6FB3B5'], ['leaf', 'Leaf', '#A3BF5B'], ['tomato', 'Clay', '#CE7A48']]],
+      ['bar', 'Top bar colour', [['', 'Match', '#0B2A9C'], ['petrol', 'Petrol', '#0E4A5E'], ['midnight', 'Midnight', '#08164A'], ['azure', 'Azure', '#0A5CC2']]],
+      ['cards', 'Card colour', [['', 'Ice', '#E3ECFF'], ['sky', 'Sea mist', '#C4DDE3'], ['aqua', 'Aqua', '#B5E6F6'], ['steel', 'Steel', '#C6D2EA']]],
+      ['back', 'Background', [['', 'Plain'], ['sun', 'Sunrise'], ['stripe', 'Stripes'], ['dots', 'Dots']]],
+      ['font', 'Lettering', [['', 'Chunky'], ['round', 'Round'], ['neat', 'Neat']]],
+      ['size', 'Text size', [['', 'Normal'], ['large', 'Large']]],
+      ['motion', 'Motion', [['', 'On'], ['off', 'Still']]]
+    ];
+    var R = document.documentElement;
+    function optsNow() {
+      var k = R.getAttribute('data-look') || '';
+      return OPTS.map(function (o) {
+        var w = k && WARM[o[0]];
+        if (!w) return o;
+        return [o[0], o[1], w.filter(function (v) { return !(k === 'tomato' && (v[0] === 'moss' || v[0] === 'mint')); }).map(function (v) { return v[2] ? v : [v[0], v[1], MATCH[k] || MATCH.gold]; })];
+      });
+    }
+    function prefNow(o) {
+      var c = R.getAttribute('data-' + o[0]) || '';
+      return o[2].some(function (v) { return v[0] === c; }) ? c : '';
+    }
+    function set(k, v) {
+      if (v) R.setAttribute('data-' + k, v); else R.removeAttribute('data-' + k);
+      try { if (v) localStorage.setItem('af-' + k, v); else localStorage.removeItem('af-' + k); } catch (_) {}
+    }
+    function draw() {
+      pn.innerHTML = '<div class="dh"><h4>Design options</h4><button type="button" class="lk" data-do="close">Close</button></div><div class="dgrid">' + optsNow().map(function (o) {
+        var c = prefNow(o);
+        return '<div><p>' + o[1] + '</p><div class="drow">' + o[2].map(function (v) {
+          return '<button type="button" class="dopt' + (v[0] === c ? ' on' : '') + '" data-pref="' + o[0] + '" data-val="' + v[0] + '">' + (v[2] ? '<i style="background:' + v[2] + '"></i>' : '') + v[1] + '</button>';
+        }).join('') + '</div></div>';
+      }).join('') + '</div><div class="dsave" style="padding-top:14px"><div class="drow"><button type="button" class="dopt" data-do="reset">Back to standard</button></div></div><small>Remembered in this browser, on every page. Saved looks are on Top picks.</small>';
+    }
+    btn.onclick = function () { pn.hidden = !pn.hidden; btn.setAttribute('aria-expanded', !pn.hidden); if (!pn.hidden) draw(); };
+    pn.onclick = function (e) {
+      var d = e.target.closest('[data-do]'), b = e.target.closest('[data-pref]');
+      if (d && d.dataset.do === 'close') { pn.hidden = true; btn.setAttribute('aria-expanded', 'false'); btn.focus(); return; }
+      if (d) OPTS.forEach(function (o) { set(o[0], ''); });
+      if (b) set(b.dataset.pref, b.dataset.val);
+      if (d || b) draw();
+    };
+  }
+
+  function polish() { nav(); hero(); lists(); mine(); ask(); runHealth(); statusUI(); }
+  var watch = new MutationObserver(function () { polish(); watch.takeRecords(); });
+  ['nav', 'hero', 'main', 'sub', 'status', 'strip'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) watch.observe(el, { childList: true, subtree: true });
+  });
+  window.addEventListener('af-net', polish);
+  window.addEventListener('online', function () { if (net.offline) { net.back = true; polish(); } });
+  window.addEventListener('hashchange', function () { setTimeout(polish, 0); });
+  if (window.AF_STATUS && window.AF_STATUS.ensure) window.AF_STATUS.ensure();
+  hydrateGetApp();
+  wireStandaloneDesign();
+  polish();
+})();
+
+/* The scan's own service worker saves only four files. Add the rest, plus the pictures on this page,
+   so one visit is enough to open the site offline. */
+(function () {
+  if (!('serviceWorker' in navigator) || !window.caches) return;
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.ready.then(function () {
+      setTimeout(function () {
+        caches.keys().then(function (names) {
+          var afNames = names.filter(function (n) { return n.indexOf('af-') === 0; });
+          var keepName = afNames.indexOf('af-wave15-v3') >= 0 ? 'af-wave15-v3' : afNames.pop();
+          afNames.forEach(function (n) { if (n !== keepName) caches.delete(n).catch(function () {}); });
+          return keepName ? caches.open(keepName) : null;
+        }).then(function (c) {
+          if (!c) return;
+          var want = ['./', 'index.html', 'my-apps.html', 'ask.html', 'all-apps.html', 'free-apps.html', 'get-app.html', 'af-swaps.json', 'app-version.json', 'data/my_apps.json', 'data/ask_index.json'];
+          [].forEach.call(document.querySelectorAll('script[src],link[rel="stylesheet"],img'), function (e) { want.push(e.src || e.href); });
+          want.map(function (u) { return new URL(u, location.href).href; }).filter(function (u, i, a) { return u.indexOf(location.origin) === 0 && a.indexOf(u) === i; }).forEach(function (u) {
+            c.match(u).then(function (hit) { if (!hit) return c.add(u); }).catch(function () {});
+          });
+        }).catch(function () {});
+      }, 1200);
+    });
+  });
 })();

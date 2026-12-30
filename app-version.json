@@ -1,0 +1,51 @@
+{
+  "measured_at": "2026-12-30",
+  "size_unit": "MB (decimal, 1 MB = 1,000,000 bytes)",
+  "apps": {
+    "appfinder-apk": {
+      "name": "App Finder (phone app)",
+      "page_name": "App Finder",
+      "available": false,
+      "version": null,
+      "date": null,
+      "apk_url": null,
+      "page_url": "get-app.html",
+      "bytes": null,
+      "size_mb": null,
+      "note": "Android download coming back soon"
+    },
+    "survive-offline": {
+      "name": "Survive Offline",
+      "page_name": "Survive Offline",
+      "available": true,
+      "version": "4.23",
+      "date": "2026-12-26",
+      "apk_url": "https://github.com/Zeus4127/survive-offline/releases/download/v4.23/SurviveOffline.apk",
+      "page_url": "https://zeus4127.github.io/survive-offline/",
+      "bytes": 414507156,
+      "size_mb": 414.5
+    },
+    "bargain-finder": {
+      "name": "Bargain Finder",
+      "page_name": "Bargain Finder",
+      "available": true,
+      "version": null,
+      "date": null,
+      "apk_url": "https://zeus4127.github.io/bargain-finder/BargainFinder.apk",
+      "page_url": "https://zeus4127.github.io/bargain-finder/",
+      "bytes": null,
+      "size_mb": null
+    },
+    "quiet-flights": {
+      "name": "Quiet Flights",
+      "page_name": "Quiet Flights",
+      "available": true,
+      "version": "1.45",
+      "date": "2026-12-30",
+      "apk_url": "https://zeus4127.github.io/quiet-flights/QuietFlights.apk",
+      "page_url": "https://zeus4127.github.io/quiet-flights/",
+      "bytes": 92984684,
+      "size_mb": 93
+    }
+  }
+}

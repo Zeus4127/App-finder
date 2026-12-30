@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8">
+<!doctype html><html lang="en" data-view="getapp"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex, nofollow"><title>Get the App Finder app</title>
 <link rel="icon" href="icons/icon-192.png"><meta name="theme-color" content="#0B2A9C">
@@ -6,6 +6,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Figtree:wght@400..900&family=Outfit:wght@400..800&display=swap">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="af-fix.css?v=15c">
 <style>
 .gh{display:grid;grid-template-columns:minmax(0,.78fr) minmax(0,1.22fr);gap:60px;align-items:center;padding:60px var(--gut) 62px}
 .gh h1{font:800 clamp(44px,5.4vw,78px)/.97 var(--sans);letter-spacing:-.045em;text-wrap:balance}
@@ -30,53 +31,38 @@
 <script>try{['look','bar','cards','layout','back','font','size','motion'].forEach(function(k){var v=localStorage.getItem('af-'+k);if(v)document.documentElement.setAttribute('data-'+k,v);});}catch(e){}</script>
 </head><body>
 <header class="top"><a class="brand" href="index.html"><i></i><span class="bs">App Finder</span></a>
-<nav id="nav" aria-label="Pages"><a href="index.html">Top picks</a><a href="my-apps.html">My apps</a><a href="ask.html">Ask</a><a href="all-apps.html">All apps</a></nav>
+<nav id="nav" aria-label="Pages"><a href="index.html">Top picks</a><a href="my-apps.html">My apps</a><a href="ask.html">Ask</a><a href="all-apps.html">All apps</a><a href="free-apps.html">Free apps</a></nav>
 <form class="tabs" action="all-apps.html" method="get"><input name="q" type="search" aria-label="Search apps" placeholder="Search apps..."></form>
-<span class="chip ok">Scanned today</span>
+<span class="chip" id="status">Loading</span>
 <span class="tools"><a id="getapp" href="get-app.html" aria-current="page">Get the app</a><button id="design" aria-label="Design options" aria-expanded="false" aria-controls="designpanel"><span class="long">Design options</span><span class="short">Design</span></button></span>
 <div class="dpanel" id="designpanel" hidden></div></header>
 <section class="gh"><div><h1>App Finder on your phone.</h1>
 <p class="lede" style="text-wrap:balance">Today's best app and game ideas in your pocket, with one alert when a new top idea turns up. Free.</p>
-<a class="btn" href="apk/appfinder-apk.apk?v=1.23" download>Download for Android (2.8 MB)</a>
-<p class="small">Version 1.23. From this website, not the Play Store.</p></div>
-<div class="phones"><img src="icons/phone-1.png" width="540" height="1200" alt="The app's first page with today's picks"><img src="icons/phone-2.png" width="540" height="1200" alt="All apps in the app, with today's top three and their scores"></div></section>
+<div class="af-coming-soon" id="apkNotice" role="status"><b>Android download coming back soon</b><p>We’re rebuilding the Android app file. In the meantime, you can use this website on your phone — open your browser menu and tap <b>Add to Home Screen</b>.</p></div>
+<a class="btn" id="apk" download hidden>Download for Android</a>
+<p class="small" id="apkMeta" hidden><span data-ver-wrap hidden>Version <span data-ver></span>. </span>From this website, not the Play Store.</p></div>
+<div class="phones"><img src="icons/phone-1.png" width="540" height="1200" alt="App Finder Android app screen showing today's top picks"><img src="icons/phone-2.png" width="540" height="1200" alt="App Finder Android app screen showing All apps and top three scores"></div></section>
 <section class="gets" aria-label="What the app does">
 <div><b>The newest scan</b><p>It fetches today's scan each time you open it.</p></div>
 <div><b>Works with no signal</b><p>It keeps the last scan on your phone, so it still opens offline.</p></div>
 <div><b>One alert, not many</b><p>It checks about every 4 hours and only tells you when a new top idea appears.</p></div>
-<div><b>All four pages</b><p>Top picks, My apps, Ask and All apps, along the bottom of the screen.</p></div></section>
-<section class="how"><div class="panel"><h2>Install it on Android</h2><ol>
-<li><span>Tap <b>Download for Android</b> above.</span></li>
+<div><b>Four pages in the app</b><p>Top picks, My apps, Ask and All apps along the bottom. Free apps is on this website.</p></div></section>
+<section class="how"><div class="panel"><h2>Install it on Android</h2>
+<p class="af-install-note" id="apkInstallNote">The Android download is temporarily offline while we rebuild the package. Once it returns, installing takes a minute:</p>
+<ol>
+<li><span>Tap <b>Download for Android</b> above when the file is back.</span></li>
 <li><span>When it finishes, tap the file (or open <b>Files</b> then <b>Downloads</b>).</span></li>
 <li><span>If Android asks, tap <b>Settings</b> and turn on <b>Allow from this source</b>, then go back.</span></li>
 <li><span>Tap <b>Install</b>. If Play Protect warns about an unknown app, tap <b>More details</b> then <b>Install anyway</b>.</span></li>
 <li><span>Open <b>App Finder</b> from your home screen.</span></li></ol></div>
-<div class="side"><div class="panel"><h2>Already have it?</h2><p>Download it again and install it over the top. Your alerts and settings stay.</p></div>
-<div class="panel"><h2>iPhone</h2><p>There is no iPhone app. Open this website in Safari, tap <b>Share</b>, then <b>Add to Home Screen</b>.</p></div></div></section>
+<div class="side"><div class="panel"><h2>Already have it?</h2><p>When the rebuilt download returns, install it over the top. Your alerts and settings stay.</p></div>
+<div class="panel"><h2>iPhone or browser shortcut</h2><p>There is no iPhone app. Open this website in Safari or Chrome, tap <b>Share</b> (or the browser menu), then <b>Add to Home Screen</b>.</p></div></div></section>
 <section class="know"><h2>Good to know</h2><div class="kg">
 <div class="panel"><b>Which phones</b><p>Android 8 or newer. No account and no sign-in.</p></div>
 <div class="panel"><b>What it asks for</b><p>Notifications for the alert, and to keep checking when the battery saver is on. You can say no to both.</p></div>
 <div class="panel"><b>Turn alerts off</b><p>Tap <b>Alerts</b> at the top of the app and untick <b>Alerts on</b>.</p></div></div></section>
-<footer class="foot"><b>App Finder</b><span>Phone app 1.23</span><span>27 Dec 2026</span><span>Independent. Not affiliated with Apple Inc.</span></footer>
-<script>(function(){var WARM={bar:[["","Match",""],["petrol","Petrol","#164950"],["clay","Clay red","#8A3322"],["moss","Moss","#4A5420"]],
-  cards:[["","Cream","#F5EAD2"],["honey","Honey","#F0CB77"],["mint","Sage","#C6D7A9"],["sky","Sea mist","#B4D0CF"]]},
-  MATCH={"":"#0B2A9C",gold:"#2F5A3A",teal:"#164950",leaf:"#2C5230",tomato:"#7A2A1E"};
-var OPTS=[["look","Page colour",[["","Blue","#1746E0"],["gold","Gold","#E3A83A"],["teal","Sea","#6FB3B5"],["leaf","Leaf","#A3BF5B"],["tomato","Clay","#CE7A48"]]],
-  ["bar","Top bar colour",[["","Match","#0B2A9C"],["petrol","Petrol","#0E4A5E"],["midnight","Midnight","#08164A"],["azure","Azure","#0A5CC2"]]],
-  ["cards","Card colour",[["","Ice","#E3ECFF"],["sky","Sea mist","#C4DDE3"],["aqua","Aqua","#B5E6F6"],["steel","Steel","#C6D2EA"]]],
-  ["layout","Top picks layout",[["","Shelf"],["side","Side list"],["grid","Grid"],["icons","Icons"],["cards","Big cards"],["list","List"]]],
-  ["back","Background",[["","Plain"],["sun","Sunrise"],["stripe","Stripes"],["dots","Dots"]]],
-  ["font","Lettering",[["","Chunky"],["round","Round"],["neat","Neat"]]],
-  ["size","Text size",[["","Normal"],["large","Large"]]],["motion","Motion",[["","On"],["off","Still"]]]];
-function optsNow(){var k=document.documentElement.getAttribute('data-look')||'';return OPTS.map(function(o){var w=k&&WARM[o[0]];if(!w)return o;
-  return [o[0],o[1],w.filter(function(v){return !(k==='tomato'&&(v[0]==='moss'||v[0]==='mint'));}).map(function(v){return v[2]?v:[v[0],v[1],MATCH[k]||MATCH.gold];})];});}
-function prefNow(o){var c=document.documentElement.getAttribute('data-'+o[0])||'';return o[2].some(function(v){return v[0]===c;})?c:'';}
-var R=document.documentElement,pn=document.getElementById('designpanel'),btn=document.getElementById('design');
-function set(k,v){if(v)R.setAttribute('data-'+k,v);else R.removeAttribute('data-'+k);try{if(v)localStorage.setItem('af-'+k,v);else localStorage.removeItem('af-'+k);}catch(e){}}
-function draw(){pn.innerHTML='<div class="dh"><h4>Design options</h4><button type="button" class="lk" data-do="close">Close</button></div><div class="dgrid">'+optsNow().filter(function(o){return o[0]!=='layout';}).map(function(o){var c=prefNow(o);
-return '<div><p>'+o[1]+'</p><div class="drow">'+o[2].map(function(v){return '<button type="button" class="dopt'+(v[0]===c?' on':'')+'" data-pref="'+o[0]+'" data-val="'+v[0]+'">'+(v[2]?'<i style="background:'+v[2]+'"></i>':'')+v[1]+'</button>';}).join('')+'</div></div>';}).join('')+'</div><div class="dsave" style="padding-top:14px"><div class="drow"><button type="button" class="dopt" data-do="reset">Back to standard</button></div></div><small>Remembered in this browser, on every page. Saved looks are on Top picks.</small>';}
-btn.onclick=function(){pn.hidden=!pn.hidden;btn.setAttribute('aria-expanded',!pn.hidden);if(!pn.hidden)draw();};
-pn.onclick=function(e){var d=e.target.closest('[data-do]'),b=e.target.closest('[data-pref]');if(d&&d.dataset.do==='close'){pn.hidden=true;btn.setAttribute('aria-expanded','false');btn.focus();return;}if(d)OPTS.forEach(function(o){set(o[0],'');});if(b)set(b.dataset.pref,b.dataset.val);if(d||b)draw();};})();</script>
-<style>@media (min-width:701px) and (max-width:1300px){:root[data-size="large"] .top{flex-wrap:wrap}}</style>
-<script>fetch('data/board.json',{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){var c=document.querySelector('.top .chip'),x=d.day||(d.built_at||'').slice(0,10),m=/(\d{4})-(\d\d)-(\d\d)/.exec(x||'');if(!c||!m)return;var t=new Date(+m[1],m[2]-1,+m[3]),n=new Date();var same=t.toDateString()===n.toDateString();c.textContent=same?'Scanned today':'Scanned '+t.getDate()+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][t.getMonth()];}).catch(function(){})</script>
+<footer class="foot"><b>App Finder</b><span data-ver-wrap hidden>Phone app <span data-ver></span></span><span data-verday hidden></span><span>Independent. Not affiliated with Apple Inc.</span></footer>
+<script src="af-alt-index.js?v=15c"></script>
+<script src="af-fix.js?v=15c"></script>
+<script>if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});</script>
 </body></html>

@@ -1,10 +1,5 @@
-/* App Finder Wave 14G — Locked Bright Blue + Red-Orange Flagship Styles
-   Preserves existing phone page order & dock layout, adds:
-   1. 1-Row Horizontal Scroll-Snap 'No-Trap' Filter Strip
-   2. Hand-picked alternatives inside Ask
-   3. Side-by-Side 2-to-3 App Comparison Drawer (<dialog>) + 'My Switch List'
-   Palette LOCKED: Bright Blue (#1746E0 / #0B2A9C / #071552), Crisp White/Ice (#FFFFFF / #E3ECFF),
-   Red-Orange Accent (#D93D10 / #F24E1E). ZERO purple/pink. >=44px touch targets. */
+/* App Finder styles on top of app.css: filter strip, free instead of paid, compare, and layout fixes.
+   Colours: bright blue, white/ice, red-orange. No pink or purple. Touch targets 44px or more. */
 
 html[data-afpage="other"] #strip{margin-top:26px}
 html[data-afpage="other"] main{padding-bottom:8px}
@@ -15,7 +10,7 @@ html[data-afpage="other"] main{padding-bottom:8px}
 .podium i{display:block;margin:0 0 2px}
 .podium b,.podium small{overflow-wrap:break-word;white-space:normal}
 .gripes b{white-space:nowrap;font-size:18px}
-@media (min-width:701px) and (max-width:1300px){:root[data-size="large"] .top{flex-wrap:wrap}}
+@media (min-width:701px) and (max-width:1460px){:root[data-size="large"] .top{flex-wrap:wrap;column-gap:10px}:root[data-size="large"] .tools button .long{display:none}:root[data-size="large"] .tools button .short{display:inline}}
 @media (max-width:700px){.dock button small.kind{display:block!important}}
 @media (max-width:700px){:root[data-size="large"] .panel.fit table{table-layout:fixed;width:100%} :root[data-size="large"] .panel.fit.rest tr:first-child th:nth-child(2){width:50px} :root[data-size="large"] .panel.fit.rest tr:first-child th:nth-child(3){width:76px} :root[data-size="large"] .panel.fit.rest tr:first-child th:nth-child(4){width:50px} :root[data-size="large"] .panel.fit.rest td:not(:first-child),:root[data-size="large"] .panel.fit.rest th{padding-left:2px;padding-right:2px} :root[data-size="large"] .panel.fit.rest td:first-child{padding-left:42px;padding-right:4px} :root[data-size="large"] .panel.fit.rest th{white-space:normal;vertical-align:bottom}}
 @media (max-width:380px){:root[data-size="large"] .panel.fit.rest td:first-child .ic{display:none} :root[data-size="large"] .panel.fit.rest td:first-child{padding-left:2px}}
@@ -24,7 +19,7 @@ html[data-afpage="other"] main{padding-bottom:8px}
 .af-score,.af-cmp-score,.podium b{font-variant-numeric:tabular-nums}
 
 /* --------------------------------------------------------------------------
-   1. 'NO-TRAP' FILTER STRIP (1-row horizontal scroll-snap on 390px)
+   1. FILTER STRIP (1-row horizontal scroll-snap on 390px)
    -------------------------------------------------------------------------- */
 .af-nt-wrap{
   box-sizing:border-box;
@@ -55,22 +50,12 @@ html[data-afpage="other"] main{padding-bottom:8px}
   margin-bottom:10px;
 }
 .af-nt-title{
+  margin:0;
   display:flex;
   align-items:center;
   gap:8px;
   font:800 15px/1.2 var(--sans,system-ui,sans-serif);
   color:#FFFFFF;
-}
-.af-nt-badge{
-  display:inline-flex;
-  align-items:center;
-  padding:3px 9px;
-  border-radius:999px;
-  background:#D93D10;
-  color:#FFFFFF;
-  font:800 11px/1.1 var(--sans,system-ui,sans-serif);
-  letter-spacing:.04em;
-  text-transform:uppercase;
 }
 .af-nt-count{
   font:700 13.5px/1.25 var(--sans,system-ui,sans-serif);
@@ -509,13 +494,13 @@ html[data-afpage="other"] main{padding-bottom:8px}
   white-space:nowrap;
 }
 .af-tray-chip button{
-  min-width:28px;
-  min-height:28px;
+  min-width:44px;
+  min-height:44px;
   border:0;
   border-radius:999px;
   background:rgba(255,255,255,.18);
   color:#FFFFFF;
-  font:800 14px/1 var(--sans,system-ui,sans-serif);
+  font:800 16px/1 var(--sans,system-ui,sans-serif);
   cursor:pointer;
 }
 .af-tray-acts{
@@ -715,4 +700,168 @@ dialog.af-dlg::backdrop{
   .af-dlg-tabs{flex-wrap:nowrap;min-width:0}
   .af-dlg-tab{padding:0 10px;font-size:12.5px;white-space:nowrap}
   .af-dlg-close{flex:none;padding:0 10px;font-size:13px}
+}
+
+/* ---------- Free instead of paid ---------- */
+.af-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.af-free{margin:0 0 26px}
+.af-free .af-alt-quick{flex-wrap:wrap;overflow:visible}
+.af-swap-count{margin:14px 0 8px;font:700 15px/1.3 var(--sans,system-ui,sans-serif);color:#33427A}
+main>#afFreeRoot>.af-swap-count{color:#fff;padding:20px 0}
+.af-alt-all{margin:12px 0 0}
+.af-alt-all a{display:inline-flex;align-items:center;min-height:44px;font:700 15px/1.2 var(--sans,system-ui,sans-serif);color:#0B2A9C}
+.af-swap-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.af-swap-grid:has(.af-swap[open]){align-items:start}
+button.af-teaser-go{border:0;cursor:pointer;margin-top:14px}
+.af-chip[hidden]{display:none}
+html[data-view="free"] .top .chip{margin-left:auto}
+.af-alt-out>.af-swap{margin-top:12px}
+.af-swap{min-width:0;background:#F4F8FF;color:#0B1740;border:1.5px solid #A9BFEE;border-radius:16px;font:500 15px/1.4 var(--sans,system-ui,sans-serif);overflow-wrap:anywhere}
+.af-swap summary{list-style:none;cursor:pointer;padding:16px;display:grid;gap:8px;border-radius:15px}
+.af-swap summary::-webkit-details-marker{display:none}
+.af-swap summary:hover{background:#E3ECFF}
+.af-swap summary:focus-visible,.af-teaser a:focus-visible,.af-note button:focus-visible,#afOffline button:focus-visible{outline:3px solid #F24E1E;outline-offset:2px}
+.af-swap summary>span{display:block}
+.af-swap-cat{font-size:13px;color:#33427A}
+.af-swap-paid{font:800 20px/1.15 var(--sans,system-ui,sans-serif);letter-spacing:-.015em}
+.af-swap summary b,.af-swap dt{font-weight:700;font-size:13px;color:#33427A;display:block}
+.af-swap-price>span,.af-swap-lose>span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.af-swap[open] .af-swap-price>span,.af-swap[open] .af-swap-lose>span{display:block}
+.af-swap:not([open]) .af-full,.af-swap[open] .af-short{display:none!important}
+.af-swap-free{background:#DCF2E4;border-radius:11px;padding:9px 12px}
+.af-swap .af-swap-free b{color:#0F5132}
+.af-swap-free strong{font:800 17px/1.2 var(--sans,system-ui,sans-serif);color:#0F5132}
+.af-swap-free.no{background:#FFF0E6}
+.af-swap-free.no strong{display:block;color:#9A2C0A}
+.af-swap-more{font-weight:700;color:#0B2A9C}
+.af-swap-more::after{content:"More details +"}
+.af-swap[open] .af-swap-more::after{content:"Fewer details \2212"}
+.af-swap dl{margin:0;padding:0 16px 16px;display:grid;gap:10px}
+.af-swap dd{margin:0}
+.af-swap-src{display:flex;flex-wrap:wrap;gap:0 16px}
+.af-swap-src a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;color:#0B2A9C;font-weight:600}
+.af-swap-share{margin-top:4px}
+.af-copy-btn{min-height:44px;min-width:44px;padding:0 14px;border-radius:999px;border:1.5px solid #0B2A9C;background:#FFFFFF;color:#0B2A9C;font:700 14px/1 var(--sans,system-ui,sans-serif);cursor:pointer}
+.af-copy-btn:hover{background:#E3ECFF}
+.af-copy-btn:focus-visible{outline:3px solid #F24E1E;outline-offset:2px}
+.af-teaser{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:22px 48px;align-items:center;background:#E3ECFF;color:#0B1740;padding:34px var(--gut,28px)}
+.af-teaser h2{margin:0 0 8px;font:800 clamp(28px,3vw,42px)/1.02 var(--sans,system-ui,sans-serif);letter-spacing:-.035em}
+.af-teaser p{margin:0 0 16px;font:500 17px/1.4 var(--sans,system-ui,sans-serif);max-width:32em}
+.af-teaser-go{display:inline-flex;align-items:center;min-height:50px;padding:0 24px;border-radius:99px;background:#0B2A9C;color:#fff;font:700 17px/1 var(--sans,system-ui,sans-serif);text-decoration:none}
+.af-teaser-list{display:grid;grid-template-columns:1fr 1fr;gap:0 28px}
+.af-teaser-list a{display:block;min-height:44px;padding:12px 0;border-top:2px solid #A9BFEE;color:#0B1740;text-decoration:none;font:500 16px/1.3 var(--sans,system-ui,sans-serif)}
+.af-teaser-list a:hover b{text-decoration:underline}
+.af-teaser-list span{display:block}
+.af-teaser-list span::after{content:" \2192"}
+.af-teaser-list b{font-weight:800;font-size:19px;color:#0B2A9C}
+html:not([data-afpage="top"]) .af-teaser{display:none}
+@media (max-width:1080px){.af-swap-grid{grid-template-columns:1fr 1fr}.af-teaser{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){
+  .af-swap-grid{grid-template-columns:minmax(0,1fr)}
+  .af-free .af-alt-quick{flex-wrap:nowrap;overflow-x:auto}
+  .af-teaser{padding:24px 16px}
+  .af-teaser-list{gap:0 16px}
+}
+
+/* ---------- Unified status bar & offline/server-error states ---------- */
+#afOffline{padding:10px var(--gut,28px);background:#FFF0E6;color:#7A2408;font:700 15px/1.35 var(--sans,system-ui,sans-serif)}
+#afOffline.error{background:#FFDCCD;color:#7A1812}
+#afOffline.warn{background:#FFF3CC;color:#5C3200}
+#afOffline button{min-height:44px;min-width:44px;margin-left:6px;padding:0 16px;border:0;border-radius:99px;background:#0B2A9C;color:#fff;font:inherit;cursor:pointer}
+.af-coming-soon{background:#E3ECFF;color:#0B1740;border:2px solid #A9BFEE;border-radius:16px;padding:18px 20px;margin:16px 0 0;max-width:560px}
+.af-coming-soon[hidden],.af-install-note[hidden],#apk[hidden],.gh .btn[hidden]{display:none!important}
+.af-coming-soon>b{display:block;font:800 20px/1.2 var(--sans,system-ui,sans-serif);color:#0B2A9C;margin:0 0 6px}
+.af-coming-soon p{margin:0;font:500 16px/1.45 var(--sans,system-ui,sans-serif);color:#0B1740}
+.af-install-note{margin:0 0 16px;font:600 15.5px/1.45 var(--sans,system-ui,sans-serif);color:#33427A}
+.af-note{background:#E3ECFF;color:#0B1740;border-radius:20px;padding:26px;margin:22px 0;max-width:640px;font:500 17px/1.45 var(--sans,system-ui,sans-serif)}
+.af-note h2{margin:0 0 8px;font:800 28px/1.1 var(--sans,system-ui,sans-serif);letter-spacing:-.03em}
+.af-note p{margin:0}
+.af-note button{margin-top:16px;min-height:48px;min-width:44px;padding:0 22px;border:0;border-radius:99px;background:#0B2A9C;color:#fff;font:700 16px/1 var(--sans,system-ui,sans-serif);cursor:pointer}
+html[data-afnodata] #hero,html[data-afnodata] #sub,html[data-afnodata] #strip,html[data-afnodata] #bar,html[data-afnodata] #main>:not(#afNoData):not(#afAltBox),html[data-afnodata] #afFreeTeaser{display:none!important}
+
+/* ---------- Hero: arm runs off the edge, pictures change with no see-through frame ---------- */
+@keyframes af-turn{0%{opacity:1}33.333%,100%{opacity:0}}
+.scr.n3>img:nth-child(2){animation:af-turn 15s 5s infinite step-end}
+.scr.n3>img:nth-child(3){animation:af-turn 15s 10s infinite step-end}
+.hgrid>.score small{max-width:6.4em;line-height:1.05}
+@media (min-width:1081px){
+  .hero .hgrid{--hw:clamp(500px,44vw,860px)}
+  .hand{left:auto;right:-6px;width:var(--hw)}
+  .hero .hgrid>.score{left:auto;right:calc(var(--hw) - 72px)}
+}
+@media (min-width:1081px) and (max-width:1240px){.hero .hgrid{--hw:480px}}
+
+/* ---------- The number is a chance to build, not a star rating ---------- */
+.dock em{display:grid;justify-items:center;line-height:1}
+.dock em::after{content:"opportunity";display:block;margin-top:3px;font:600 11px/1 var(--sans,system-ui,sans-serif);letter-spacing:0}
+.podium a::after{content:"Opportunity score";display:block;margin:4px 0 8px;font:600 13px/1.1 var(--sans,system-ui,sans-serif);color:#33427A;text-align:center}
+
+/* ---------- Layout & 44px tap targets across ALL sizes ---------- */
+nav#nav a{min-width:44px;min-height:44px;justify-content:center;text-align:center}
+#main th a,#main td:first-child a{display:inline-flex;align-items:center;min-height:44px;min-width:44px}
+.mmore>summary,details.panel>summary,.op .why summary{min-height:44px}
+.af-mini-wrap .mini{flex:0 0 auto!important}
+.af-mini-wrap .af-inline-cmp{margin-top:auto}
+.af-hascmp{position:relative;padding-right:118px!important}
+.af-hascmp .af-inline-cmp{position:absolute;right:10px;top:50%;transform:translateY(-50%)}
+.dt .af-inline-cmp{margin-top:10px}
+@media (min-width:701px) and (max-width:1080px){
+  .top nav a{padding:0 9px;font-size:15px}
+  .top{column-gap:8px;flex-wrap:wrap}
+  html[data-view="free"] .top .chip{display:inline-flex;margin-left:auto}
+  html[data-view="free"] .top .tools{margin-left:8px}
+}
+@media (min-width:701px) and (max-width:860px){.hero .cta .btn{padding:0 16px;font-size:17px}}
+@media (max-width:1080px) and (min-width:701px){.af-mini-wrap .mini{flex:1 1 auto!important}}
+@media (max-width:700px){
+  nav#nav{grid-template-columns:repeat(5,minmax(44px,1fr))!important;justify-content:stretch;gap:2px}
+  nav#nav a{font-size:14px!important;padding:0 4px!important;letter-spacing:-.01em;min-width:44px!important}
+  .af-mini-wrap{flex:0 0 268px}
+  .sec .lk[data-show="mapp"],.sec .lk[data-show="mgame"]{display:none}
+  .af-hascmp{padding-right:0!important}
+  .af-hascmp .af-inline-cmp{display:none}
+  .mtiles>div:nth-child(3){display:block!important}
+  .mtiles>div:nth-child(3) b{font-size:20px;line-height:1.1;margin:3px 0}
+  .dock em::after{display:none}
+  .hero .cta .btn{padding:0 8px;font-size:16px;letter-spacing:-.015em}
+  .foot span{white-space:normal}
+  /* My apps: a plain list, so no card is stretched to match a taller one off screen */
+  .mgrid:not(.one){display:grid!important;grid-template-columns:minmax(0,1fr);overflow:visible;margin:0!important;padding:2px 0 10px!important;-webkit-mask-image:none!important;mask-image:none!important}
+}
+/* status dot colours */
+.chip.af-old::before{background:#C9D3F5}
+.top .chip.warn::before{background:#FFD166}
+.top .chip.bad{background:#FFDCCD;color:#7A1812;padding:5px 11px;border-radius:99px}
+.top .chip.bad::before{background:#7A1812}
+/* long version tags wrap instead of running into the score */
+.mt .chip{max-width:100%;white-space:normal;border-radius:14px}
+/* small phones & large text: put status on its own full-width row so it never overlaps #find or .brand */
+@media (max-width:440px){
+  .top{grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;row-gap:3px!important;padding:6px 10px!important}
+  .top .brand{grid-column:1;grid-row:1!important;height:auto!important;min-height:44px;align-items:center!important;padding-top:0!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top .tools{grid-column:2;grid-row:1!important;gap:4px!important}
+  .top .chip{grid-column:1 / -1!important;grid-row:2!important;justify-self:start;max-width:100%;white-space:normal;line-height:1.25;padding:1px 0!important}
+  .top .chip.bad{padding:3px 10px!important}
+  .top.finding .tabs{grid-column:1 / -1;grid-row:3!important}
+}
+@media (max-width:350px){
+  .top .brand{font-size:16px!important}
+  .top .tools #getapp{padding:0 7px!important;font-size:13px!important;min-width:44px}
+  nav#nav a{font-size:12.5px!important;padding:0 2px!important;white-space:normal;text-align:center;line-height:1.15}
+  .hero .cta{flex-wrap:wrap}
+}
+@media (max-width:460px){
+  :root[data-size="large"] .top{grid-template-columns:minmax(0,1fr) auto!important;grid-template-rows:auto auto!important;row-gap:3px!important;padding:6px 8px!important;column-gap:4px!important}
+  :root[data-size="large"] .top .brand{grid-column:1;grid-row:1!important;height:auto!important;min-height:44px;align-items:center!important;padding-top:0!important;font-size:15.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  :root[data-size="large"] .top .tools{grid-column:2;grid-row:1!important;gap:4px!important}
+  :root[data-size="large"] .top .tools #getapp{padding:0 7px!important;font-size:12.5px!important;min-width:44px}
+  :root[data-size="large"] .top .chip{grid-column:1 / -1!important;grid-row:2!important;justify-self:start;max-width:100%;white-space:normal;font-size:13px!important;line-height:1.25;padding:1px 0!important}
+  :root[data-size="large"] .top .chip.bad{padding:3px 9px!important}
+  :root[data-size="large"] .top.finding .tabs{grid-column:1 / -1;grid-row:3!important}
+  :root[data-size="large"] nav#nav{grid-template-columns:repeat(5,minmax(44px,1fr))!important;gap:2px!important;padding-left:4px!important;padding-right:4px!important}
+  :root[data-size="large"] nav#nav a{font-size:12px!important;padding:0 2px!important;white-space:normal;text-align:center;line-height:1.15;min-width:44px!important}
+}
+@media (max-width:380px){
+  :root[data-size="large"] .hero .cta{flex-wrap:wrap}
+  :root[data-size="large"] .bar .bl,:root[data-size="large"] .bar .br{white-space:normal;min-width:0}
 }
