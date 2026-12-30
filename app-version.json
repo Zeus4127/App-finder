@@ -12,6 +12,7 @@
       "page_url": "get-app.html",
       "bytes": null,
       "size_mb": null,
+      "measured_at": "2026-12-30",
       "note": "Android download coming back soon"
     },
     "survive-offline": {
@@ -23,7 +24,8 @@
       "apk_url": "https://github.com/Zeus4127/survive-offline/releases/download/v4.23/SurviveOffline.apk",
       "page_url": "https://zeus4127.github.io/survive-offline/",
       "bytes": 414507156,
-      "size_mb": 414.5
+      "size_mb": 414.5,
+      "measured_at": "2026-12-30"
     },
     "bargain-finder": {
       "name": "Bargain Finder",
@@ -34,7 +36,8 @@
       "apk_url": "https://zeus4127.github.io/bargain-finder/BargainFinder.apk",
       "page_url": "https://zeus4127.github.io/bargain-finder/",
       "bytes": null,
-      "size_mb": null
+      "size_mb": null,
+      "measured_at": "2026-12-30"
     },
     "quiet-flights": {
       "name": "Quiet Flights",
@@ -45,7 +48,8 @@
       "apk_url": "https://zeus4127.github.io/quiet-flights/QuietFlights.apk",
       "page_url": "https://zeus4127.github.io/quiet-flights/",
       "bytes": 92984684,
-      "size_mb": 93
+      "size_mb": 93,
+      "measured_at": "2026-12-30"
     }
   }
 }

@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 /* Measure real published app files and linked pages into app-version.json (single source of truth).
-   - If a local APK is absent (temporarily removed), marks available:false, apk_url:null, version:null, bytes:null, size_mb:null.
-   - If a remote APK cannot be read, records bytes:null, size_mb:null so no size is shown. */
+   - Local APK (appfinder-apk): always reflects real disk state (never cached fallback).
+   - Remote sites: polite rate + 12s timeout; if an outside site changes its <title> or is briefly down/unreachable,
+     keeps the last known good measurement WITH ITS TRUE DATE (measured_at) and canonical App Finder name so an
+     outside title change or outage never halts App Finder's daily publish. */
 'use strict';
 const fs = require('fs');
 const path = require('path');
@@ -9,6 +11,9 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const OUT = path.join(ROOT, 'app-version.json');
 const MY_APPS = path.join(ROOT, 'data', 'my_apps.json');
+const TIMEOUT_MS = 12000;
+const DATE_RE = /^\d{4}-\d\d-\d\d$/;
+const VER_RE = /^[0-9]+(?:\.[0-9]+){1,3}(?:[-+][A-Za-z0-9.]+)?$/;
 
 const APPS = [
   {
@@ -61,9 +66,69 @@ function isoDate(d) {
   return isNaN(dt.getTime()) ? null : dt.toISOString().slice(0, 10);
 }
 
+function validDay(s) {
+  return typeof s === 'string' && DATE_RE.test(s) ? s : null;
+}
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-async function measureOne(spec) {
+function loadPrevious(outPath) {
+  try {
+    const raw = fs.readFileSync(outPath, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === 'object' && parsed.apps && typeof parsed.apps === 'object') {
+      return parsed;
+    }
+  } catch (_) {}
+  return null;
+}
+
+function fetchWithTimeout(fetchFn, url, opts) {
+  const o = Object.assign({}, opts);
+  if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function' && !o.signal) {
+    o.signal = AbortSignal.timeout(TIMEOUT_MS);
+  }
+  return fetchFn(url, o);
+}
+
+function applyCachedApk(rec, prev, prevDate, reason, reasons) {
+  if (prev && Number.isFinite(prev.bytes) && prev.bytes > 0) {
+    rec.bytes = prev.bytes;
+    rec.size_mb = bytesToMb(prev.bytes);
+    if (!rec.date && validDay(prev.date)) rec.date = prev.date;
+    if (prevDate) rec.measured_at = prevDate;
+    rec.stale = true;
+    reasons.push(reason);
+    return true;
+  }
+  rec.bytes = null;
+  rec.size_mb = null;
+  return false;
+}
+
+function applyCachedPage(rec, prev, prevDate, reason, reasons) {
+  if (prev) {
+    if (prev.page_name) rec.page_name = prev.page_name;
+    if (!rec.version && prev.version) rec.version = prev.version;
+    if (!rec.date && validDay(prev.date)) rec.date = prev.date;
+    if (prevDate) rec.measured_at = prevDate;
+    rec.stale = true;
+    reasons.push(reason);
+    return true;
+  }
+  return false;
+}
+
+async function measureOne(spec, opts) {
+  const o = opts || {};
+  const rootDir = o.rootDir || ROOT;
+  const today = validDay(o.today) || new Date().toISOString().slice(0, 10);
+  const fetchFn = o.fetchFn || fetch;
+  const delayMs = o.delayMs != null ? o.delayMs : 600;
+  const offline = !!o.offline;
+  const prev = o.prev || null;
+  const prevDate = validDay(prev && prev.measured_at) || validDay(o.prevMeasuredAt) || validDay(prev && prev.date) || null;
+
   const rec = {
     name: spec.default_name,
     page_name: spec.page_name,
@@ -73,11 +138,12 @@ async function measureOne(spec) {
     apk_url: spec.apk_url,
     page_url: spec.page_url || null,
     bytes: null,
-    size_mb: null
+    size_mb: null,
+    measured_at: today
   };
 
   if (spec.local_file) {
-    const fp = path.join(ROOT, spec.local_file);
+    const fp = path.join(rootDir, spec.local_file);
     try {
       const st = fs.statSync(fp);
       if (st.isFile() && st.size > 0) {
@@ -97,54 +163,99 @@ async function measureOne(spec) {
     return rec;
   }
 
+  const reasons = [];
+
+  if (offline) {
+    applyCachedApk(rec, prev, prevDate, 'offline', reasons);
+    applyCachedPage(rec, prev, prevDate, 'offline', reasons);
+    if (!rec.stale && prevDate) rec.measured_at = prevDate;
+    if (reasons.length) rec.fallback_reason = Array.from(new Set(reasons)).join('; ');
+    return rec;
+  }
+
+  // 1. Remote APK HEAD check
+  let apkOk = false;
   try {
-    await sleep(600);
-    const h = await fetch(spec.apk_url, { method: 'HEAD', redirect: 'follow' });
-    if (h.ok) {
-      const cl = Number(h.headers.get('content-length') || 0);
+    if (delayMs > 0) await sleep(delayMs);
+    const h = await fetchWithTimeout(fetchFn, spec.apk_url, { method: 'HEAD', redirect: 'follow' });
+    if (h && h.ok) {
+      apkOk = true;
+      const cl = Number((h.headers && h.headers.get && h.headers.get('content-length')) || 0);
       if (cl > 0) {
         rec.bytes = cl;
         rec.size_mb = bytesToMb(cl);
+      } else {
+        applyCachedApk(rec, prev, prevDate, 'apk content-length missing', reasons);
       }
-      const lm = isoDate(h.headers.get('last-modified'));
+      const lm = isoDate(h.headers && h.headers.get && h.headers.get('last-modified'));
       if (!rec.date && lm) rec.date = lm;
+    } else {
+      const code = h ? h.status : 'no-response';
+      applyCachedApk(rec, prev, prevDate, 'apk HTTP ' + code, reasons);
     }
   } catch (_) {
-    rec.bytes = null;
-    rec.size_mb = null;
+    applyCachedApk(rec, prev, prevDate, 'apk unreachable', reasons);
   }
 
+  // 2. Remote page GET check (canonical rec.name is NEVER corrupted by an outside title change)
+  let pageOk = false;
   if (spec.page_url && /^https:\/\//i.test(spec.page_url)) {
     try {
-      await sleep(600);
-      const r = await fetch(spec.page_url, { redirect: 'follow' });
-      if (r.ok) {
+      if (delayMs > 0) await sleep(delayMs);
+      const r = await fetchWithTimeout(fetchFn, spec.page_url, { redirect: 'follow' });
+      if (r && r.ok) {
         const html = await r.text();
-        const ldName = /"name"\s*:\s*"([^"]+)"/.exec(html);
         const ldVer = /"softwareVersion"\s*:\s*"([^"]+)"/.exec(html);
         const title = /<title[^>]*>([^<]+)<\/title>/i.exec(html);
-        const titleName = title && title[1] ? title[1].split(/[:|·—–]/)[0].trim() : '';
+        const rawTitle = title && title[1] ? title[1].trim().slice(0, 120) : '';
+        const titleName = rawTitle ? rawTitle.split(/[:|·—–\-]/)[0].trim() : '';
         const slugNorm = spec.id.replace(/[^a-z0-9]/gi, '').toLowerCase();
-        if (titleName && titleName.replace(/[^a-z0-9]/gi, '').toLowerCase().includes(slugNorm)) {
-          rec.page_name = titleName;
-          rec.name = titleName;
-        } else if (ldName && ldName[1] && !/frequently asked/i.test(ldName[1])) {
-          rec.page_name = ldName[1].trim();
-          rec.name = rec.page_name;
-        } else if (titleName) {
-          rec.page_name = titleName;
-          rec.name = titleName;
+        const titleMatchesApp = titleName && titleName.replace(/[^a-z0-9]/gi, '').toLowerCase().includes(slugNorm);
+
+        if (ldVer && ldVer[1] && VER_RE.test(ldVer[1].trim())) {
+          rec.version = ldVer[1].trim();
+        } else if (!rec.version && prev && prev.version) {
+          rec.version = prev.version;
+          if (prevDate) rec.measured_at = prevDate;
+          rec.stale = true;
+          reasons.push('page version missing; kept prior');
         }
-        if (ldVer && ldVer[1]) rec.version = ldVer[1].trim();
+
+        if (titleMatchesApp && titleName.toLowerCase() === spec.page_name.toLowerCase()) {
+          rec.page_name = spec.page_name;
+          pageOk = true;
+        } else if (rawTitle) {
+          // Outside site changed its page title: keep last known good name/page_name with its date
+          rec.page_name = (prev && prev.page_name) || spec.page_name;
+          rec.observed_title = rawTitle;
+          if (prevDate && !apkOk) rec.measured_at = prevDate;
+          rec.stale = true;
+          reasons.push('outside page title changed; kept canonical name');
+        } else {
+          applyCachedPage(rec, prev, prevDate, 'outside page missing title', reasons);
+        }
+      } else {
+        const code = r ? r.status : 'no-response';
+        applyCachedPage(rec, prev, prevDate, 'page HTTP ' + code, reasons);
       }
-    } catch (_) {}
+    } catch (_) {
+      applyCachedPage(rec, prev, prevDate, 'page unreachable', reasons);
+    }
+  }
+
+  if (reasons.length) {
+    rec.fallback_reason = Array.from(new Set(reasons)).join('; ');
+    if (prevDate && (!apkOk || !pageOk)) {
+      rec.measured_at = prevDate;
+    }
   }
   return rec;
 }
 
-function syncMyApps(manifest) {
-  if (!fs.existsSync(MY_APPS)) return;
-  const data = JSON.parse(fs.readFileSync(MY_APPS, 'utf8'));
+function syncMyApps(manifest, myAppsPath) {
+  const target = myAppsPath || MY_APPS;
+  if (!fs.existsSync(target)) return;
+  const data = JSON.parse(fs.readFileSync(target, 'utf8'));
   if (!data || !Array.isArray(data.apps)) return;
   data.apps = data.apps.map(app => {
     const m = manifest.apps[app.id];
@@ -183,23 +294,48 @@ function syncMyApps(manifest) {
     data.summary.apps = data.apps.length;
     data.summary.store_apps = data.apps.filter(a => a.group === 'app').length;
   }
-  fs.writeFileSync(MY_APPS, JSON.stringify(data), 'utf8');
+  fs.writeFileSync(target, JSON.stringify(data), 'utf8');
 }
 
-(async () => {
+async function measureAll(opts) {
+  const o = opts || {};
+  const rootDir = o.rootDir || ROOT;
+  const outPath = o.outPath || path.join(rootDir, 'app-version.json');
+  const today = validDay(o.today) || new Date().toISOString().slice(0, 10);
+  const prevManifest = loadPrevious(outPath);
+  const prevApps = (prevManifest && prevManifest.apps) || {};
+  const prevMeasuredAt = prevManifest && prevManifest.measured_at;
   const apps = {};
-  for (const spec of APPS) {
-    apps[spec.id] = await measureOne(spec);
+  for (const spec of (o.specs || APPS)) {
+    apps[spec.id] = await measureOne(spec, {
+      rootDir,
+      today,
+      fetchFn: o.fetchFn,
+      delayMs: o.delayMs,
+      offline: o.offline,
+      prev: prevApps[spec.id] || null,
+      prevMeasuredAt
+    });
   }
-  const manifest = {
-    measured_at: new Date().toISOString().slice(0, 10),
+  return {
+    measured_at: today,
     size_unit: 'MB (decimal, 1 MB = 1,000,000 bytes)',
     apps
   };
-  fs.writeFileSync(OUT, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
-  if (process.argv.includes('--sync-my-apps')) syncMyApps(manifest);
-  console.log('Measured app-version.json:');
-  for (const [id, v] of Object.entries(apps)) {
-    console.log(`  ${id}: name="${v.name}" avail=${v.available} ver=${v.version} bytes=${v.bytes} size_mb=${v.size_mb} date=${v.date}`);
-  }
-})();
+}
+
+if (require.main === module) {
+  (async () => {
+    const offline = process.argv.includes('--offline') || process.env.APPFINDER_OFFLINE === '1';
+    const manifest = await measureAll({ offline });
+    fs.writeFileSync(OUT, JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+    if (process.argv.includes('--sync-my-apps')) syncMyApps(manifest, MY_APPS);
+    console.log('Measured app-version.json' + (offline ? ' (offline cached mode)' : '') + ':');
+    for (const [id, v] of Object.entries(manifest.apps)) {
+      const note = v.stale ? ` [cached from ${v.measured_at}: ${v.fallback_reason}]` : '';
+      console.log(`  ${id}: name="${v.name}" avail=${v.available} ver=${v.version} bytes=${v.bytes} size_mb=${v.size_mb} date=${v.date}${note}`);
+    }
+  })();
+} else {
+  module.exports = { APPS, bytesToMb, measureOne, measureAll, syncMyApps, loadPrevious };
+}

@@ -92,6 +92,7 @@ window.AF_ALT_INDEX=[
     day:'',
     healthVerdict:'',
     healthAt:'',
+    healthHistoryGap:false,
     loaded:false
   };
 
@@ -274,6 +275,7 @@ window.AF_ALT_INDEX=[
         var h=JSON.parse(text);
         net.healthVerdict=String(h.verdict||'').toUpperCase();
         net.healthAt=String(h.at||'');
+        net.healthHistoryGap=!!h.history_gap;
       }catch(_){}
     }
   }
@@ -405,7 +407,7 @@ window.AF_ALT_INDEX=[
     parseAndValidate:parseAndValidate,
     get:function(){
       var d=net.day,lbl=niceDay(d),age=d?daysOld(d):0;
-      var fault=!!net.healthVerdict&&net.healthVerdict!=='OK';
+      var fault=!!net.healthVerdict&&net.healthVerdict!=='OK'&&!(net.healthVerdict==='WARN'&&net.healthHistoryGap);
       if(net.offline){
         return {
           state:'offline',

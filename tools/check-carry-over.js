@@ -112,6 +112,12 @@ if (fs.existsSync(avPath)) {
           } else if (rec.size_mb != null) {
             failures.push(`app-version.json has non-null size_mb while bytes is null for ${id}`);
           }
+          if (rec.measured_at !== undefined && !/^\d{4}-\d\d-\d\d$/.test(String(rec.measured_at || ''))) {
+            failures.push(`app-version.json invalid measured_at date for ${id}: ${rec.measured_at}`);
+          }
+          if (rec.stale === true && !/^\d{4}-\d\d-\d\d$/.test(String(rec.measured_at || ''))) {
+            failures.push(`app-version.json stale/cached entry missing valid YYYY-MM-DD measured_at date for ${id}`);
+          }
         }
         const af = av.apps['appfinder-apk'];
         const apkExists = fs.existsSync(apkPath);

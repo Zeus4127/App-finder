@@ -147,7 +147,7 @@
       "must_not_contain": [
         "atob("
       ],
-      "sha256": "cd683097fc822a25c1edae46501872287eca861875de079fd8d5ec9401c2e5a4"
+      "sha256": "74e56390289902f35681cf47d4695714b5800d6c27ee054e6f2adfa560214a13"
     },
     {
       "path": "af-swaps.json",
@@ -222,7 +222,7 @@
         "syncMyApps",
         "available"
       ],
-      "sha256": "3059db835c84a39c4fff610a6ebd09467821e51fd3d6f2a8be9abc19658dafed"
+      "sha256": "8b3185c916fefba789736ed4d1c3ce19a2f3fbb35b814c9c71b172eac5d08481"
     },
     {
       "path": "tools/check-carry-over.js",
@@ -233,7 +233,7 @@
         "UNEXPECTED_APP_ICON",
         "readNormalized"
       ],
-      "sha256": "b73d699e14ff85358e5fc1d363a5494c793d54850cf5f8f8e500db55e2f695b0"
+      "sha256": "7907e1e1b5bbb0ac17ff437ce0b345fbb60cc8fb5e90974ffd0fa6c7883fedce"
     },
     {
       "path": "tools/make-carry-over.js",
