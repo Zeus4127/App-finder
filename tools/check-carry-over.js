@@ -112,6 +112,9 @@ if (fs.existsSync(avPath)) {
           } else if (rec.size_mb != null) {
             failures.push(`app-version.json has non-null size_mb while bytes is null for ${id}`);
           }
+          if (rec.available !== false && rec.apk_url && !(Number.isFinite(rec.bytes) && rec.bytes > 0)) {
+            failures.push(`app-version.json marks ${id} available with apk_url but has no verified download size (bytes=${rec.bytes})`);
+          }
           if (rec.measured_at !== undefined && !/^\d{4}-\d\d-\d\d$/.test(String(rec.measured_at || ''))) {
             failures.push(`app-version.json invalid measured_at date for ${id}: ${rec.measured_at}`);
           }
@@ -162,7 +165,13 @@ if (fs.existsSync(myPath)) {
             if (app.apk_url || app.apk) {
               failures.push(`data/my_apps.json still links unavailable APK for ${id}`);
             }
+            if (m.page_url && /^https:\/\//i.test(m.page_url) && !app.play_url) {
+              failures.push(`data/my_apps.json missing play_url for unavailable app ${id}`);
+            }
           } else {
+            if (app.apk_url && !(Number.isFinite(m.bytes) && m.bytes > 0)) {
+              failures.push(`data/my_apps.json links unverified/dead APK for ${id}`);
+            }
             if (app.apk && m.size_mb != null && app.apk.size_mb !== m.size_mb) {
               failures.push(`data/my_apps.json size_mb drifted for ${id}: ${app.apk.size_mb} != ${m.size_mb}`);
             }

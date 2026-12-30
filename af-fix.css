@@ -439,7 +439,7 @@ html[data-afpage="other"] main{padding-bottom:8px}
   left:50%;
   transform:translateX(-50%);
   bottom:calc(14px + env(safe-area-inset-bottom,0px));
-  z-index:9990;
+  z-index:25;
   width:min(calc(100vw - 24px),860px);
   background:#071552;
   color:#FFFFFF;
@@ -766,8 +766,28 @@ html:not([data-afpage="top"]) .af-teaser{display:none}
 /* ---------- Unified status bar & offline/server-error states ---------- */
 #afOffline{padding:10px var(--gut,28px);background:#FFF0E6;color:#7A2408;font:700 15px/1.35 var(--sans,system-ui,sans-serif)}
 #afOffline.error{background:#FFDCCD;color:#7A1812}
-#afOffline.warn{background:#FFF3CC;color:#5C3200}
+#afOffline.warn{background:#FFF3CC;color:#5C3200;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px}
+#afOffline .af-status-msg{min-width:0;flex:1 1 240px}
+#afOffline .af-status-acts{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;flex:none}
 #afOffline button{min-height:44px;min-width:44px;margin-left:6px;padding:0 16px;border:0;border-radius:99px;background:#0B2A9C;color:#fff;font:inherit;cursor:pointer}
+#afOffline .af-status-acts button{margin-left:0}
+#afOffline button.af-status-link{background:transparent;color:#0B2A9C;border:1.5px solid #0B2A9C}
+#afOffline button.af-status-link:hover{background:rgba(11,42,156,.08)}
+.top .chip[data-af-state="fault"]{cursor:pointer;min-height:44px;display:inline-flex;align-items:center}
+.top .chip[data-af-state="fault"]:hover{text-decoration:underline;text-underline-offset:3px}
+.top .chip[data-af-state="fault"]:focus-visible{outline:3px solid #F24E1E;outline-offset:3px;border-radius:99px}
+/* Hide Compare tray while Design options panel is open so it never covers controls on 360px screens */
+html[data-af-design="open"] #afCompareTray,body:has(#designpanel:not([hidden])) #afCompareTray{display:none!important}
+/* Offline guard state on My apps install/open links */
+#main .mcard a.mbtn.af-mbtn-offline{opacity:.58;cursor:not-allowed}
+.af-mbtn-offnote{margin:8px 0 0;padding:8px 12px;border-radius:10px;background:#FFF0E6;color:#7A2408;font:700 13.5px/1.35 var(--sans,system-ui,sans-serif)}
+/* Bottom clearance when the floating Compare tray is open (0px when closed) */
+html[data-af-tray="open"] main{padding-bottom:calc(var(--af-tray-h,88px) + 32px)!important}
+html[data-af-tray="open"] footer.foot{padding-bottom:calc(var(--af-tray-h,88px) + 36px)!important}
+@media (max-width:700px){
+  html[data-af-tray="open"] main{padding-bottom:calc(var(--af-tray-h,116px) + 84px)!important}
+  html[data-af-tray="open"] footer.foot{padding-bottom:calc(var(--af-tray-h,116px) + 96px)!important}
+}
 .af-coming-soon{background:#E3ECFF;color:#0B1740;border:2px solid #A9BFEE;border-radius:16px;padding:18px 20px;margin:16px 0 0;max-width:560px}
 .af-coming-soon[hidden],.af-install-note[hidden],#apk[hidden],.gh .btn[hidden]{display:none!important}
 .af-coming-soon>b{display:block;font:800 20px/1.2 var(--sans,system-ui,sans-serif);color:#0B2A9C;margin:0 0 6px}

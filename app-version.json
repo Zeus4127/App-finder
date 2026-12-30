@@ -30,14 +30,15 @@
     "bargain-finder": {
       "name": "Bargain Finder",
       "page_name": "Bargain Finder",
-      "available": true,
+      "available": false,
       "version": null,
       "date": null,
-      "apk_url": "https://zeus4127.github.io/bargain-finder/BargainFinder.apk",
+      "apk_url": null,
       "page_url": "https://zeus4127.github.io/bargain-finder/",
       "bytes": null,
       "size_mb": null,
-      "measured_at": "2026-12-30"
+      "measured_at": "2026-12-30",
+      "note": "Android download not available yet"
     },
     "quiet-flights": {
       "name": "Quiet Flights",

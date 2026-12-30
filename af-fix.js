@@ -33,7 +33,7 @@
 })();
 (function(){var q=new URLSearchParams(location.search).get('q');if(!q)return;var tries=0;(function go(){var s=document.getElementById('search'),rows=document.querySelector('main table tbody tr');
 if(!s||!rows){if(++tries!==60)setTimeout(go,100);return;}s.value=q;s.dispatchEvent(new Event('input',{bubbles:true}));s.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));s.dispatchEvent(new KeyboardEvent('keyup',{key:'Enter',bubbles:true}));var h=document.querySelector('.top');if(h)h.classList.add('finding');})();})();
-(function(){var T={'#/mine':'My apps','#/ask':'Ask','#/items':'All apps','#/free':'Free instead of paid'},V={mine:'#/mine',ask:'#/ask',items:'#/items',free:'#/free'};function name(){var n=T[location.hash||V[document.documentElement.dataset.view]],w=n?n+' | App Finder':'App Finder';if(document.title!==w)document.title=w;}
+(function(){if(document.documentElement.dataset.view==='getapp')return;var T={'#/mine':'My apps','#/ask':'Ask','#/items':'All apps','#/free':'Free instead of paid'},V={mine:'#/mine',ask:'#/ask',items:'#/items',free:'#/free'};function name(){var n=T[location.hash||V[document.documentElement.dataset.view]],w=n?n+' | App Finder':'App Finder';if(document.title!==w)document.title=w;}
 new MutationObserver(name).observe(document.querySelector('title'),{childList:true});window.addEventListener('hashchange',name);name();})();
 
 /* ---------- Wave 14G Flagship Discovery, Instant Alternatives & Compare Engine ---------- */
@@ -854,6 +854,23 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     }
   }
 
+  function syncTrayHeight() {
+    var tray = document.getElementById('afCompareTray');
+    if (!tray || tray.hidden || tray.classList.contains('empty')) {
+      document.documentElement.removeAttribute('data-af-tray');
+      document.documentElement.style.removeProperty('--af-tray-h');
+      return;
+    }
+    document.documentElement.setAttribute('data-af-tray', 'open');
+    var measure = function () {
+      if (!tray || tray.hidden) return;
+      var h = Math.ceil(tray.getBoundingClientRect().height);
+      if (h > 0) document.documentElement.style.setProperty('--af-tray-h', h + 'px');
+    };
+    if (typeof requestAnimationFrame === 'function') requestAnimationFrame(measure);
+    else measure();
+  }
+
   function renderTray() {
     var tray = document.getElementById('afCompareTray');
     if (!tray) return;
@@ -862,6 +879,7 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
       tray.hidden = true;
       tray.classList.add('empty');
       tray.innerHTML = '';
+      syncTrayHeight();
       return;
     }
     tray.hidden = false;
@@ -877,7 +895,9 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
         '<button type="button" class="af-tray-btn" id="afTraySwitch">Saved (' + state.switchIds.length + ')</button>' +
         '<button type="button" class="af-tray-btn" id="afTrayClear">Clear</button>' +
       '</div>';
+    syncTrayHeight();
   }
+  window.addEventListener('resize', syncTrayHeight);
 
   function openDialog(tab) {
     var dlg = document.getElementById('afCompareDialog');
@@ -1253,13 +1273,103 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     });
     all('#main .mcard', function (card) {
       var h = card.querySelector('h3, h4');
-      if (!h || !/App Finder \(phone app\)/i.test(h.textContent) || card.querySelector('.mbtn')) return;
-      [].forEach.call(card.querySelectorAll('span, div, p'), function (el) {
-        if (el.children.length === 0 && /^No public download$/i.test(el.textContent.trim())) {
-          el.textContent = 'Coming back soon';
-        }
-      });
+      if (!h) return;
+      var title = h.textContent.trim();
+      var isAppFinder = /App Finder \(phone app\)/i.test(title);
+      var isBargain = /^Bargain Finder$/i.test(title);
+      if ((isAppFinder || isBargain) && !card.querySelector('.mbtn[href*=".apk"], .mbtn[download]')) {
+        var label = isBargain ? 'Not available yet' : 'Coming back soon';
+        [].forEach.call(card.querySelectorAll('span, div, p'), function (el) {
+          if (el.children.length === 0 && /^No public download$/i.test(el.textContent.trim())) {
+            el.textContent = label;
+          }
+        });
+      }
+      if (isBargain) {
+        [].forEach.call(card.querySelectorAll('a'), function (a) {
+          if (a.children.length === 0 && /^Play in browser$/i.test(a.textContent.trim())) {
+            a.textContent = 'Open in browser';
+          }
+        });
+      }
     });
+    var off = isOfflineNow();
+    all('#main .mcard a.mbtn', function (a) {
+      a.classList.toggle('af-mbtn-offline', off);
+      if (off) {
+        if (a.getAttribute('aria-disabled') !== 'true') a.setAttribute('aria-disabled', 'true');
+      } else {
+        if (a.hasAttribute('aria-disabled')) a.removeAttribute('aria-disabled');
+      }
+    });
+    if (!off) {
+      all('#main .mcard .af-mbtn-offnote', function (n) { n.remove(); });
+    }
+  }
+
+  function isOfflineNow() {
+    var st = window.AF_STATUS ? window.AF_STATUS.get() : null;
+    return navigator.onLine === false || (!!net.offline && !net.back) || (!!st && st.state === 'offline' && !net.back);
+  }
+
+  function syncDesignState() {
+    var pn = document.getElementById('designpanel');
+    var open = !!(pn && !pn.hidden);
+    if (open) {
+      if (document.documentElement.getAttribute('data-af-design') !== 'open') {
+        document.documentElement.setAttribute('data-af-design', 'open');
+      }
+    } else if (document.documentElement.hasAttribute('data-af-design')) {
+      document.documentElement.removeAttribute('data-af-design');
+    }
+  }
+
+  /* Android phone Back button / Escape helper: closes top-most open dialog or panel and returns true, else false */
+  window.afHandleBack = function () {
+    var openDlgs = document.querySelectorAll('dialog[open]');
+    if (openDlgs.length) {
+      var topDlg = openDlgs[openDlgs.length - 1];
+      if (typeof topDlg.close === 'function') topDlg.close();
+      else topDlg.removeAttribute('open');
+      return true;
+    }
+    var pn = document.getElementById('designpanel');
+    if (pn && !pn.hidden) {
+      pn.hidden = true;
+      var dbtn = document.getElementById('design');
+      if (dbtn) {
+        dbtn.setAttribute('aria-expanded', 'false');
+        if (pn.contains(document.activeElement)) {
+          try { dbtn.focus({ preventScroll: true }); } catch (_) { dbtn.focus(); }
+        }
+      }
+      syncDesignState();
+      return true;
+    }
+    var topHdr = document.querySelector('header.top.finding');
+    if (topHdr) {
+      topHdr.classList.remove('finding');
+      var fbtn = document.getElementById('find');
+      if (fbtn) fbtn.setAttribute('aria-expanded', 'false');
+      var srch = document.getElementById('search');
+      if (srch && document.activeElement === srch) srch.blur();
+      return true;
+    }
+    return false;
+  };
+
+  /* Dismissible state for fault warning bar (reset automatically when scan timestamp changes) */
+  function faultDismissKey(st) {
+    return 'af-fault-hide-' + (st.dayLabel || '') + '|' + (st.healthAt || '');
+  }
+  function isFaultHidden(st) {
+    try { return sessionStorage.getItem(faultDismissKey(st)) === '1'; } catch (_) { return false; }
+  }
+  function setFaultHidden(st, hide) {
+    try {
+      if (hide) sessionStorage.setItem(faultDismissKey(st), '1');
+      else sessionStorage.removeItem(faultDismissKey(st));
+    } catch (_) {}
   }
 
   /* Unified status chip and banner across ALL 6 pages */
@@ -1267,15 +1377,46 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     if (!window.AF_STATUS) return;
     var st = window.AF_STATUS.get();
     var c = document.getElementById('status') || document.querySelector('.top .chip');
+    var faultBannerVisible = st.state === 'fault' && st.showBanner && !isFaultHidden(st);
     if (c && st.chipText && st.state !== 'loading') {
       put(c, st.chipText);
       c.classList.remove('ok', 'warn', 'bad', 'af-old');
       if (st.chipClass) c.classList.add(st.chipClass);
       c.setAttribute('data-af-state', st.state);
+      if (st.chipTitle && c.title !== st.chipTitle) c.title = st.chipTitle;
+      if (st.state === 'fault') {
+        if (c.getAttribute('role') !== 'button') c.setAttribute('role', 'button');
+        if (c.getAttribute('tabindex') !== '0') c.setAttribute('tabindex', '0');
+        if (c.getAttribute('aria-controls') !== 'afOffline') c.setAttribute('aria-controls', 'afOffline');
+        var exp = faultBannerVisible ? 'true' : 'false';
+        if (c.getAttribute('aria-expanded') !== exp) c.setAttribute('aria-expanded', exp);
+        if (!c.dataset.afFaultWired) {
+          c.dataset.afFaultWired = '1';
+          var toggleFault = function () {
+            var cur = window.AF_STATUS ? window.AF_STATUS.get() : null;
+            if (!cur || cur.state !== 'fault') return;
+            setFaultHidden(cur, !isFaultHidden(cur));
+            statusUI();
+          };
+          c.addEventListener('click', toggleFault);
+          c.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter' || ev.key === ' ') {
+              ev.preventDefault();
+              toggleFault();
+            }
+          });
+        }
+      } else {
+        if (c.hasAttribute('role')) c.removeAttribute('role');
+        if (c.hasAttribute('tabindex')) c.removeAttribute('tabindex');
+        if (c.hasAttribute('aria-controls')) c.removeAttribute('aria-controls');
+        if (c.hasAttribute('aria-expanded')) c.removeAttribute('aria-expanded');
+      }
     }
 
     var bar = document.getElementById('afOffline');
-    if (!st.showBanner) {
+    var shouldShowBar = st.state === 'fault' ? faultBannerVisible : st.showBanner;
+    if (!shouldShowBar) {
       if (bar) bar.remove();
     } else {
       if (!bar) {
@@ -1302,6 +1443,43 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
           rb.textContent = 'Try again';
           rb.onclick = function () { location.reload(); };
           bar.appendChild(rb);
+        }
+      } else if (st.state === 'fault') {
+        var hasRunbox = !!document.querySelector('details.runbox');
+        var faultSig = st.bannerText + '|' + (hasRunbox ? '1' : '0');
+        if (bar.getAttribute('data-msg') !== faultSig) {
+          bar.setAttribute('data-msg', faultSig);
+          bar.innerHTML = '';
+          var span = document.createElement('span');
+          span.className = 'af-status-msg';
+          span.textContent = st.bannerText;
+          bar.appendChild(span);
+          var acts = document.createElement('span');
+          acts.className = 'af-status-acts';
+          if (hasRunbox) {
+            var detBtn = document.createElement('button');
+            detBtn.type = 'button';
+            detBtn.className = 'af-status-link';
+            detBtn.textContent = 'See run details';
+            detBtn.onclick = function () {
+              var rbEl = document.querySelector('details.runbox');
+              if (rbEl) {
+                rbEl.open = true;
+                rbEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              }
+            };
+            acts.appendChild(detBtn);
+          }
+          var disBtn = document.createElement('button');
+          disBtn.type = 'button';
+          disBtn.textContent = 'Dismiss';
+          disBtn.setAttribute('aria-label', 'Dismiss scan warning');
+          disBtn.onclick = function () {
+            setFaultHidden(st, true);
+            statusUI();
+          };
+          acts.appendChild(disBtn);
+          bar.appendChild(acts);
         }
       } else {
         put(bar, st.bannerText);
@@ -1339,7 +1517,28 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
   }
 
   function ask() {
-    if (page() === 'ask') swapText(document.querySelector('#sub .help b'), /Each line says which file and date it came from\./, 'Each line says where it came from and when.');
+    if (page() !== 'ask') return;
+    swapText(document.querySelector('#sub .help b'), /Each line says which file and date it came from\./, 'Each line says where it came from and when.');
+    var list = document.querySelector('#askout ul.alist');
+    if (!list) return;
+    var seenFull = Object.create(null);
+    var seenBiggest = Object.create(null);
+    [].slice.call(list.children).forEach(function (li) {
+      if (!li || li.tagName !== 'LI') return;
+      var clone = li.cloneNode(true);
+      [].forEach.call(clone.querySelectorAll('.asrc'), function (s) { s.remove(); });
+      var txt = clone.textContent.replace(/\s+/g, ' ').trim();
+      var key = txt.toLowerCase();
+      if (!key) return;
+      if (seenFull[key]) { li.remove(); return; }
+      seenFull[key] = true;
+      var m = /^biggest apps in ((?:play category:\s*)?[^:]+):\s*(.+)$/i.exec(txt);
+      if (m) {
+        var bodyKey = m[2].replace(/\s+/g, ' ').trim().toLowerCase();
+        if (seenBiggest[bodyKey]) { li.remove(); return; }
+        seenBiggest[bodyKey] = true;
+      }
+    });
   }
 
   /* Single-source app-version.json hydration for get-app.html
@@ -1447,13 +1646,47 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     };
   }
 
-  function polish() { nav(); hero(); lists(); mine(); ask(); runHealth(); statusUI(); }
+  function polish() { nav(); hero(); lists(); mine(); ask(); runHealth(); statusUI(); syncDesignState(); }
   var watch = new MutationObserver(function () { polish(); watch.takeRecords(); });
   ['nav', 'hero', 'main', 'sub', 'status', 'strip'].forEach(function (id) {
     var el = document.getElementById(id);
     if (el) watch.observe(el, { childList: true, subtree: true });
   });
+  var designPanelEl = document.getElementById('designpanel');
+  if (designPanelEl && typeof MutationObserver !== 'undefined') {
+    new MutationObserver(syncDesignState).observe(designPanelEl, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  document.addEventListener('click', function (ev) {
+    var link = ev.target.closest && ev.target.closest('#main .mcard a.mbtn');
+    if (!link || !isOfflineNow()) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    var card = link.closest('.mcard');
+    if (card) {
+      var note = card.querySelector('.af-mbtn-offnote');
+      if (!note) {
+        note = document.createElement('p');
+        note.className = 'af-mbtn-offnote';
+        note.setAttribute('role', 'status');
+        note.setAttribute('aria-live', 'polite');
+        var acts = link.parentNode;
+        if (acts && acts.parentNode) acts.parentNode.insertBefore(note, acts.nextSibling);
+        else card.appendChild(note);
+      }
+      var href = link.getAttribute('href') || '';
+      note.textContent = /\.apk(?:[?#]|$)/i.test(href)
+        ? 'You’re offline. Connect to the internet to download this app.'
+        : 'You’re offline. Connect to the internet to open this app in your browser.';
+    }
+  }, true);
+  window.addEventListener('keydown', function (ev) {
+    if (ev.key === 'Escape' && (isFree || isGetApp)) {
+      var pn = document.getElementById('designpanel');
+      if (pn && !pn.hidden) { ev.preventDefault(); window.afHandleBack(); }
+    }
+  });
   window.addEventListener('af-net', polish);
+  window.addEventListener('offline', function () { net.offline = true; net.back = false; polish(); });
   window.addEventListener('online', function () { if (net.offline) { net.back = true; polish(); } });
   window.addEventListener('hashchange', function () { setTimeout(polish, 0); });
   if (window.AF_STATUS && window.AF_STATUS.ensure) window.AF_STATUS.ensure();
@@ -1471,12 +1704,12 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
       setTimeout(function () {
         caches.keys().then(function (names) {
           var afNames = names.filter(function (n) { return n.indexOf('af-') === 0; });
-          var keepName = afNames.indexOf('af-wave15-v3') >= 0 ? 'af-wave15-v3' : afNames.pop();
+          var keepName = afNames.indexOf('af-wave15-v4') >= 0 ? 'af-wave15-v4' : afNames.pop();
           afNames.forEach(function (n) { if (n !== keepName) caches.delete(n).catch(function () {}); });
           return keepName ? caches.open(keepName) : null;
         }).then(function (c) {
           if (!c) return;
-          var want = ['./', 'index.html', 'my-apps.html', 'ask.html', 'all-apps.html', 'free-apps.html', 'get-app.html', 'af-swaps.json', 'app-version.json', 'data/my_apps.json', 'data/ask_index.json'];
+          var want = ['./', 'index.html', 'my-apps.html', 'ask.html', 'all-apps.html', 'free-apps.html', 'get-app.html', 'af-swaps.json', 'app-version.json', 'data/my_apps.json', 'data/ask_index.json', 'data/dash_feed.json'];
           [].forEach.call(document.querySelectorAll('script[src],link[rel="stylesheet"],img'), function (e) { want.push(e.src || e.href); });
           want.map(function (u) { return new URL(u, location.href).href; }).filter(function (u, i, a) { return u.indexOf(location.origin) === 0 && a.indexOf(u) === i; }).forEach(function (u) {
             c.match(u).then(function (hit) { if (!hit) return c.add(u); }).catch(function () {});

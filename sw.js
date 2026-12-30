@@ -1,4 +1,4 @@
-const C='af-wave15-v3';
+const C='af-wave15-v4';
 const SHELL=[
   './',
   './index.html',
@@ -9,9 +9,9 @@ const SHELL=[
   './free-apps.html',
   './app.css',
   './app.js',
-  './af-fix.css?v=15c',
-  './af-alt-index.js?v=15c',
-  './af-fix.js?v=15c',
+  './af-fix.css?v=15d',
+  './af-alt-index.js?v=15d',
+  './af-fix.js?v=15d',
   './af-swaps.json',
   './app-version.json',
   './manifest.webmanifest'

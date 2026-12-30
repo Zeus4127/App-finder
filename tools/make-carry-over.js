@@ -17,13 +17,13 @@ function sha256Text(rel) {
 }
 
 const SPECS = [
-  { path: 'sw.js', mode: 'exact', role: 'Overwritten every daily scan — must carry into engine', must_contain: ['af-wave15-v3', 'af-fix.js?v=15c', 'free-apps.html', 'af-swaps.json', 'app-version.json', 'isValidData'] },
-  { path: 'index.html', mode: 'exact', role: 'Overwritten by daily scan (reverted in 6d91021) — must carry into engine', must_contain: ['af-fix.css?v=15c', 'af-alt-index.js?v=15c', 'af-fix.js?v=15c'] },
-  { path: 'my-apps.html', mode: 'exact', role: 'Overwritten by daily scan (reverted in 6d91021) — must carry into engine', must_contain: ['af-fix.css?v=15c', 'af-alt-index.js?v=15c', 'af-fix.js?v=15c'] },
-  { path: 'ask.html', mode: 'exact', role: 'Overwritten by daily scan (reverted in 6d91021) — must carry into engine', must_contain: ['af-fix.css?v=15c', 'af-alt-index.js?v=15c', 'af-fix.js?v=15c'] },
-  { path: 'all-apps.html', mode: 'exact', role: 'Overwritten by daily scan (reverted in 6d91021) — must carry into engine', must_contain: ['af-fix.css?v=15c', 'af-alt-index.js?v=15c', 'af-fix.js?v=15c'] },
-  { path: 'get-app.html', mode: 'exact', role: 'Overwritten by daily scan (rewritten in 16d1060) — must carry into engine', must_contain: ['data-view="getapp"', 'id="status"', 'id="apkNotice"', 'af-fix.js?v=15c', 'Four pages in the app'], must_not_contain: ['Download for Android (2.8 MB)', 'Download for Android (2.9 MB)', 'All four pages'] },
-  { path: 'free-apps.html', mode: 'exact', role: 'New page — add to engine output & deploy list', must_contain: ['id="afFreeRoot"', 'id="design"', 'id="designpanel"', 'af-fix.js?v=15c'] },
+  { path: 'sw.js', mode: 'exact', role: 'Overwritten every daily scan — must carry into engine', must_contain: ['af-wave15-v4', 'af-fix.js?v=15d', 'free-apps.html', 'af-swaps.json', 'app-version.json', 'isValidData'] },
+  { path: 'index.html', mode: 'exact', role: 'Overwritten by daily scan (reverted in 6d91021) — must carry into engine', must_contain: ['af-fix.css?v=15d', 'af-alt-index.js?v=15d', 'af-fix.js?v=15d'] },
+  { path: 'my-apps.html', mode: 'exact', role: 'Overwritten by daily scan (reverted in 6d91021) — must carry into engine', must_contain: ['af-fix.css?v=15d', 'af-alt-index.js?v=15d', 'af-fix.js?v=15d'] },
+  { path: 'ask.html', mode: 'exact', role: 'Overwritten by daily scan (reverted in 6d91021) — must carry into engine', must_contain: ['af-fix.css?v=15d', 'af-alt-index.js?v=15d', 'af-fix.js?v=15d'] },
+  { path: 'all-apps.html', mode: 'exact', role: 'Overwritten by daily scan (reverted in 6d91021) — must carry into engine', must_contain: ['af-fix.css?v=15d', 'af-alt-index.js?v=15d', 'af-fix.js?v=15d'] },
+  { path: 'get-app.html', mode: 'exact', role: 'Overwritten by daily scan (rewritten in 16d1060) — must carry into engine', must_contain: ['data-view="getapp"', 'id="status"', 'id="apkNotice"', 'af-fix.js?v=15d', 'Four pages in the app'], must_not_contain: ['Download for Android (2.8 MB)', 'Download for Android (2.9 MB)', 'All four pages'] },
+  { path: 'free-apps.html', mode: 'exact', role: 'New page — add to engine output & deploy list', must_contain: ['id="afFreeRoot"', 'id="design"', 'id="designpanel"', 'af-fix.js?v=15d'] },
   { path: 'af-fix.css', mode: 'exact', role: 'Overwritten by daily scan (reverted in 6d91021) — must carry into engine', must_contain: ['min-width:44px', 'grid-column:1 / -1!important', '.af-copy-btn', '.af-coming-soon'] },
   { path: 'af-fix.js', mode: 'exact', role: 'Overwritten by daily scan (reverted in 6d91021) — must carry into engine', must_contain: ['statusUI', 'runHealth', 'hydrateGetApp', 'syncFreeUrl', 'data-copy-swap', 'cleanInstallMeta', 'cantLoadHtml'], must_not_contain: ['atob('] },
   { path: 'af-alt-index.js', mode: 'exact', role: 'Shared data/status layer — must carry into engine', must_contain: ['window.AF_STATUS', 'serverError', 'isValidData', 'parseAndValidate', 'tidyMine', 'tidyAsk', 'tidySite'], must_not_contain: ['atob('] },

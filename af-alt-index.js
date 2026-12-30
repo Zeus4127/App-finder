@@ -90,15 +90,21 @@ window.AF_ALT_INDEX=[
     failed:Object.create(null),
     back:false,
     day:'',
+    builtAt:'',
+    itemCount:0,
+    stepsOk:null,
+    stepsTotal:null,
     healthVerdict:'',
     healthAt:'',
     healthHistoryGap:false,
+    healthDetail:'',
     loaded:false
   };
 
   function tell(){try{window.dispatchEvent(new Event('af-net'));}catch(_){}}
   function fileOf(url){var m=/(?:^|\/)(data\/[\w-]+\.json|af-swaps\.json|app-version\.json)(?:[?#]|$)/.exec(url);return m?m[1]:'';}
   function niceDay(s){var m=/(\d{4})-(\d\d)-(\d\d)/.exec(s||'');return m?Number(m[3])+' '+MONTHS[Number(m[2])-1]:'';}
+  function niceBuiltAt(s){var m=/(\d{4})-(\d\d)-(\d\d)(?:[T ](\d\d:\d\d))?/.exec(s||'');if(!m)return '';return Number(m[3])+' '+MONTHS[Number(m[2])-1]+(m[4]?' '+m[4]:'');}
   function daysOld(s){
     var m=/(\d{4})-(\d\d)-(\d\d)/.exec(s||'');
     if(!m)return 0;
@@ -203,6 +209,7 @@ window.AF_ALT_INDEX=[
             c.apk_url=null;
             c.apk=null;
             c.version=null;
+            if(!c.play_url&&m.page_url&&/^https:\/\//i.test(m.page_url))c.play_url=m.page_url;
             if(c.id==='appfinder-apk'&&!/coming back soon/i.test(c.what||'')){
               c.what='This website as a phone app. Android download coming back soon — use this website in your browser for now.';
             }
@@ -265,17 +272,36 @@ window.AF_ALT_INDEX=[
     }catch(_){return text;}
   }
 
-  function recordMeta(name,text){
+  function recordMeta(name,text,parsed){
     if(name==='data/board.json'){
-      var dy=dayOf(text);
+      var dy=(parsed&&parsed.day)||dayOf(text);
       if(dy)net.day=dy;
+      if(parsed){
+        if(typeof parsed.built_at==='string'&&parsed.built_at)net.builtAt=parsed.built_at;
+        if(Array.isArray(parsed.items))net.itemCount=parsed.items.length;
+      }
       net.loaded=true;
     }else if(name==='data/health.json'){
       try{
-        var h=JSON.parse(text);
+        var h=parsed||JSON.parse(text);
         net.healthVerdict=String(h.verdict||'').toUpperCase();
         net.healthAt=String(h.at||'');
         net.healthHistoryGap=!!h.history_gap;
+        if(Array.isArray(h.missed_steps)&&h.missed_steps.length){
+          net.healthDetail=h.missed_steps.map(String).filter(Boolean).join(', ');
+        }else if(typeof h.reason==='string'&&h.reason.trim()){
+          net.healthDetail=h.reason.trim();
+        }
+      }catch(_){}
+    }else if(name==='data/dash_feed.json'){
+      try{
+        var df=parsed||JSON.parse(text);
+        var log=df&&Array.isArray(df.run_log)?df.run_log:null;
+        var last=log&&log.length?log[log.length-1]:null;
+        if(last&&isFinite(Number(last.steps_ok))&&isFinite(Number(last.steps))){
+          net.stepsOk=Number(last.steps_ok);
+          net.stepsTotal=Number(last.steps);
+        }
       }catch(_){}
     }
   }
@@ -302,7 +328,7 @@ window.AF_ALT_INDEX=[
       var check=parseAndValidate(name,text);
       if(check.ok){
         net.usingSaved=true;
-        recordMeta(name,text);
+        recordMeta(name,text,check.data);
         tell();
         return transform(name,text).then(function(out){
           mem[name]=out;
@@ -338,7 +364,7 @@ window.AF_ALT_INDEX=[
             return new Response('',{status:502,statusText:'Incomplete Data'});
           });
         }
-        recordMeta(name,raw);
+        recordMeta(name,raw,check.data);
         return transform(name,raw).then(function(text){
           mem[name]=text;
           if(isOff){
@@ -408,16 +434,33 @@ window.AF_ALT_INDEX=[
     get:function(){
       var d=net.day,lbl=niceDay(d),age=d?daysOld(d):0;
       var fault=!!net.healthVerdict&&net.healthVerdict!=='OK'&&!(net.healthVerdict==='WARN'&&net.healthHistoryGap);
+      var builtLbl=niceBuiltAt(net.builtAt||net.healthAt);
+      var countLbl=net.itemCount>0?net.itemCount.toLocaleString('en-AU')+' listings':'the listings';
+      function faultBanner(){
+        var lead;
+        if(net.stepsTotal>0&&net.stepsOk!=null&&net.stepsOk<net.stepsTotal){
+          var missed=net.stepsTotal-net.stepsOk;
+          lead=missed+' of '+net.stepsTotal+' scan step'+(missed===1?'':'s')+' missed';
+          if(net.healthDetail)lead+=' ('+net.healthDetail+')';
+        }else if(net.healthDetail){
+          lead='Scan warning: '+net.healthDetail;
+        }else{
+          lead='The daily scan finished with a warning';
+        }
+        return lead+' — '+(lbl?lbl+'’s ':'today’s ')+countLbl+' still loaded; check store prices before buying.';
+      }
       if(net.offline){
+        var offTxt=net.back
+          ?'You’re back online.'
+          :'You’re offline. Showing an older saved copy'+(lbl?' from '+lbl:'')+'.';
         return {
           state:'offline',
-          chipText:'You’re offline',
-          chipClass:'af-old',
+          chipText:net.back?'Back online':'You’re offline',
+          chipClass:net.back?'ok':'af-old',
+          chipTitle:offTxt,
           showBanner:!(net.missing&&!net.back&&!net.usingSaved),
           bannerKind:'offline',
-          bannerText:net.back
-            ?'You’re back online.'
-            :'You’re offline. Showing an older saved copy'+(lbl?' from '+lbl:'')+'.',
+          bannerText:offTxt,
           missingTitle:'You’re offline',
           missingBody:'No saved copy is on this device yet. Connect to the internet and open App Finder once. After that it opens without a signal.',
           dayLabel:lbl,
@@ -439,6 +482,7 @@ window.AF_ALT_INDEX=[
           errorKind:net.errorKind||'http',
           chipText:'Server error',
           chipClass:'bad',
+          chipTitle:lead+olderPart,
           showBanner:!net.missing,
           bannerKind:'error',
           bannerText:lead+olderPart,
@@ -450,13 +494,15 @@ window.AF_ALT_INDEX=[
         };
       }
       if(d&&age>2){
+        var oldTxt='Showing older scan data from '+lbl+'. A newer daily scan has not loaded yet.';
         return {
           state:'old-data',
           chipText:'Old data · '+lbl,
           chipClass:'warn',
+          chipTitle:oldTxt,
           showBanner:true,
           bannerKind:'warn',
-          bannerText:'Showing older scan data from '+lbl+'. A newer daily scan has not loaded yet.',
+          bannerText:oldTxt,
           missingTitle:'',
           missingBody:'',
           dayLabel:lbl,
@@ -465,16 +511,22 @@ window.AF_ALT_INDEX=[
         };
       }
       if(fault){
+        var fb=faultBanner();
         return {
           state:'fault',
           chipText:lbl?'Scan warning · '+lbl:'Scan warning',
           chipClass:'warn',
-          showBanner:false,
+          chipTitle:fb+(builtLbl?' Last scan '+builtLbl+'.':'')+' Tap to show or hide details.',
+          showBanner:true,
           bannerKind:'warn',
-          bannerText:'The latest scan finished with a warning — check the data.',
+          bannerText:fb,
           missingTitle:'',
           missingBody:'',
           dayLabel:lbl,
+          healthAt:net.healthAt,
+          stepsOk:net.stepsOk,
+          stepsTotal:net.stepsTotal,
+          itemCount:net.itemCount,
           isFault:true,
           isOld:false
         };
@@ -484,6 +536,7 @@ window.AF_ALT_INDEX=[
           state:'ok',
           chipText:'Scanned '+lbl,
           chipClass:'ok',
+          chipTitle:'Daily scan finished '+(builtLbl||lbl)+(net.itemCount?' · '+countLbl+' loaded':'')+'.',
           showBanner:false,
           bannerKind:'ok',
           bannerText:'',
@@ -498,6 +551,7 @@ window.AF_ALT_INDEX=[
         state:'loading',
         chipText:'Loading',
         chipClass:'',
+        chipTitle:'',
         showBanner:false,
         bannerKind:'',
         bannerText:'',
@@ -511,7 +565,12 @@ window.AF_ALT_INDEX=[
     ensure:function(){
       var p1=load('data/board.json',{cache:'no-cache'}).catch(function(){});
       var p2=load('data/health.json',{cache:'no-cache'}).catch(function(){});
-      return Promise.all([p1,p2]).then(function(){tell();return window.AF_STATUS.get();});
+      return Promise.all([p1,p2]).then(function(){
+        var isFault=!!net.healthVerdict&&net.healthVerdict!=='OK'&&!(net.healthVerdict==='WARN'&&net.healthHistoryGap);
+        if(isFault&&net.stepsTotal==null){
+          return load('data/dash_feed.json',{cache:'no-cache'}).catch(function(){});
+        }
+      }).then(function(){tell();return window.AF_STATUS.get();});
     }
   };
 

@@ -92,9 +92,10 @@ function fetchWithTimeout(fetchFn, url, opts) {
 }
 
 function applyCachedApk(rec, prev, prevDate, reason, reasons) {
-  if (prev && Number.isFinite(prev.bytes) && prev.bytes > 0) {
+  if (prev && prev.available !== false && Number.isFinite(prev.bytes) && prev.bytes > 0) {
     rec.bytes = prev.bytes;
     rec.size_mb = bytesToMb(prev.bytes);
+    if (!rec.version && prev.version) rec.version = prev.version;
     if (!rec.date && validDay(prev.date)) rec.date = prev.date;
     if (prevDate) rec.measured_at = prevDate;
     rec.stale = true;
@@ -106,11 +107,21 @@ function applyCachedApk(rec, prev, prevDate, reason, reasons) {
   return false;
 }
 
+function markUnavailable(rec, note) {
+  rec.available = false;
+  rec.apk_url = null;
+  rec.version = null;
+  rec.date = null;
+  rec.bytes = null;
+  rec.size_mb = null;
+  rec.note = note || 'Android download not available yet';
+}
+
 function applyCachedPage(rec, prev, prevDate, reason, reasons) {
   if (prev) {
     if (prev.page_name) rec.page_name = prev.page_name;
-    if (!rec.version && prev.version) rec.version = prev.version;
-    if (!rec.date && validDay(prev.date)) rec.date = prev.date;
+    if (rec.available && !rec.version && prev.version) rec.version = prev.version;
+    if (rec.available && !rec.date && validDay(prev.date)) rec.date = prev.date;
     if (prevDate) rec.measured_at = prevDate;
     rec.stale = true;
     reasons.push(reason);
@@ -166,35 +177,51 @@ async function measureOne(spec, opts) {
   const reasons = [];
 
   if (offline) {
-    applyCachedApk(rec, prev, prevDate, 'offline', reasons);
+    if (!applyCachedApk(rec, prev, prevDate, 'offline', reasons)) {
+      markUnavailable(rec, (prev && prev.note) || 'Android download not available yet');
+    }
     applyCachedPage(rec, prev, prevDate, 'offline', reasons);
     if (!rec.stale && prevDate) rec.measured_at = prevDate;
     if (reasons.length) rec.fallback_reason = Array.from(new Set(reasons)).join('; ');
     return rec;
   }
 
-  // 1. Remote APK HEAD check
+  // 1. Remote APK HEAD check — an app counts as installable only if its download really exists
+  //    (verified bytes > 0 now, or previously verified bytes > 0 preserved across a temporary outage).
   let apkOk = false;
   try {
     if (delayMs > 0) await sleep(delayMs);
     const h = await fetchWithTimeout(fetchFn, spec.apk_url, { method: 'HEAD', redirect: 'follow' });
-    if (h && h.ok) {
-      apkOk = true;
+    const ct = (h && h.headers && h.headers.get && h.headers.get('content-type')) || '';
+    if (h && h.ok && !/^text\/html\b/i.test(ct)) {
       const cl = Number((h.headers && h.headers.get && h.headers.get('content-length')) || 0);
       if (cl > 0) {
+        apkOk = true;
         rec.bytes = cl;
         rec.size_mb = bytesToMb(cl);
-      } else {
-        applyCachedApk(rec, prev, prevDate, 'apk content-length missing', reasons);
+      } else if (!applyCachedApk(rec, prev, prevDate, 'apk content-length missing', reasons)) {
+        markUnavailable(rec, (prev && prev.note) || 'Android download not available yet');
       }
       const lm = isoDate(h.headers && h.headers.get && h.headers.get('last-modified'));
-      if (!rec.date && lm) rec.date = lm;
+      if (rec.available && !rec.date && lm) rec.date = lm;
+    } else if (h && (h.status === 404 || h.status === 410)) {
+      markUnavailable(rec, 'Android download not available yet');
     } else {
       const code = h ? h.status : 'no-response';
-      applyCachedApk(rec, prev, prevDate, 'apk HTTP ' + code, reasons);
+      if (!applyCachedApk(rec, prev, prevDate, 'apk HTTP ' + code, reasons)) {
+        markUnavailable(rec, (prev && prev.note) || 'Android download not available yet');
+        if (prevDate) rec.measured_at = prevDate;
+        rec.stale = true;
+        reasons.push('apk HTTP ' + code);
+      }
     }
   } catch (_) {
-    applyCachedApk(rec, prev, prevDate, 'apk unreachable', reasons);
+    if (!applyCachedApk(rec, prev, prevDate, 'apk unreachable', reasons)) {
+      markUnavailable(rec, (prev && prev.note) || 'Android download not available yet');
+      if (prevDate) rec.measured_at = prevDate;
+      rec.stale = true;
+      reasons.push('apk unreachable');
+    }
   }
 
   // 2. Remote page GET check (canonical rec.name is NEVER corrupted by an outside title change)
@@ -212,13 +239,15 @@ async function measureOne(spec, opts) {
         const slugNorm = spec.id.replace(/[^a-z0-9]/gi, '').toLowerCase();
         const titleMatchesApp = titleName && titleName.replace(/[^a-z0-9]/gi, '').toLowerCase().includes(slugNorm);
 
-        if (ldVer && ldVer[1] && VER_RE.test(ldVer[1].trim())) {
-          rec.version = ldVer[1].trim();
-        } else if (!rec.version && prev && prev.version) {
-          rec.version = prev.version;
-          if (prevDate) rec.measured_at = prevDate;
-          rec.stale = true;
-          reasons.push('page version missing; kept prior');
+        if (rec.available) {
+          if (ldVer && ldVer[1] && VER_RE.test(ldVer[1].trim())) {
+            rec.version = ldVer[1].trim();
+          } else if (!rec.version && prev && prev.version) {
+            rec.version = prev.version;
+            if (prevDate) rec.measured_at = prevDate;
+            rec.stale = true;
+            reasons.push('page version missing; kept prior');
+          }
         }
 
         if (titleMatchesApp && titleName.toLowerCase() === spec.page_name.toLowerCase()) {
@@ -271,6 +300,9 @@ function syncMyApps(manifest, myAppsPath) {
       next.apk_url = null;
       next.version = null;
       next.apk = null;
+      if (!next.play_url && m.page_url && /^https:\/\//i.test(m.page_url)) {
+        next.play_url = m.page_url;
+      }
       if (app.id === 'appfinder-apk' && !/coming back soon/i.test(next.what || '')) {
         next.what = 'This website as a phone app. Android download coming back soon — use this website in your browser for now.';
       }
