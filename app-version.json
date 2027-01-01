@@ -1,5 +1,5 @@
 {
-  "measured_at": "2026-12-31",
+  "measured_at": "2027-01-01",
   "size_unit": "MB (decimal, 1 MB = 1,000,000 bytes)",
   "apps": {
     "appfinder-apk": {
@@ -12,7 +12,7 @@
       "page_url": "get-app.html",
       "bytes": null,
       "size_mb": null,
-      "measured_at": "2026-12-31",
+      "measured_at": "2027-01-01",
       "note": "Android download coming back soon"
     },
     "survive-offline": {
@@ -25,7 +25,7 @@
       "page_url": "https://zeus4127.github.io/survive-offline/",
       "bytes": 414507156,
       "size_mb": 414.5,
-      "measured_at": "2026-12-31"
+      "measured_at": "2027-01-01"
     },
     "bargain-finder": {
       "name": "Bargain Finder",
@@ -37,7 +37,7 @@
       "page_url": "https://zeus4127.github.io/bargain-finder/",
       "bytes": null,
       "size_mb": null,
-      "measured_at": "2026-12-31",
+      "measured_at": "2027-01-01",
       "note": "Android download not available yet"
     },
     "quiet-flights": {
@@ -50,7 +50,7 @@
       "page_url": "https://zeus4127.github.io/quiet-flights/",
       "bytes": 92984684,
       "size_mb": 93,
-      "measured_at": "2026-12-31"
+      "measured_at": "2027-01-01"
     }
   }
 }

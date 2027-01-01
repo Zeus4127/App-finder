@@ -885,3 +885,73 @@ nav#nav a{min-width:44px;min-height:44px;justify-content:center;text-align:cente
   :root[data-size="large"] .hero .cta{flex-wrap:wrap}
   :root[data-size="large"] .bar .bl,:root[data-size="large"] .bar .br{white-space:normal;min-width:0}
 }
+
+/* ---------- All apps table: nothing cut off, and + always in reach ---------- */
+@media (max-width:385px),(min-width:701px){
+  .panel.fit{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .panel.fit.rest tr>td:last-child:has(>.pm){position:sticky;right:0;background:var(--card);box-shadow:24px 0 0 var(--card)}
+  .panel.fit.rest tr:hover>td:last-child:has(>.pm){background:var(--bg-2);box-shadow:24px 0 0 var(--bg-2)}
+}
+/* where the full row is wider than the screen, Compare sits under the app's name */
+@media (min-width:701px) and (max-width:940px),(min-width:1081px) and (max-width:1190px){
+  .panel.fit td.af-hascmp{padding-right:8px!important}
+  .panel.fit .af-hascmp .af-inline-cmp{position:static;transform:none;display:flex;margin:6px 0 2px}
+  .panel.fit td:first-child{min-width:150px}
+}
+@media (min-width:701px) and (max-width:940px){.panel.fit td:not(:first-child),.panel.fit th{padding-left:6px;padding-right:6px}}
+
+/* ---------- Enlarged text (see textRoom in af-fix.js): the layout makes room, nothing overlaps ---------- */
+#afTextProbe{position:absolute;left:-99px;top:0;visibility:hidden;pointer-events:none;font:16px/1 sans-serif}
+/* the scan-warning words pushed Design off the side of small laptops: the search box gives up the room */
+@media (min-width:1081px) and (max-width:1213px){:root:not([data-size="large"]) .tabs input{width:122px!important}}
+@media (min-width:1081px) and (max-width:1099px){:root:not([data-size="large"]) .tabs input{width:108px!important}}
+@media (min-width:1241px) and (max-width:1254px){:root:not([data-size="large"]) .tabs input{width:170px!important}}
+html[data-af-bigtext] .top{position:relative;flex-wrap:wrap}
+html[data-af-bigtext] .top nav{flex-wrap:wrap}
+html[data-af-bigtext] .top .chip{white-space:normal}
+html[data-af-bigtext] .panel.fit{overflow-x:auto}
+html[data-af-bigtext] .panel.fit.rest tr>td:last-child:has(>.pm){position:sticky;right:0;background:var(--card);box-shadow:24px 0 0 var(--card)}
+html[data-af-bigtext] #afOffline .af-status-acts{flex:0 1 auto;max-width:100%}
+html[data-af-bigtext] .sortby,html[data-af-bigtext] .shelfbar{flex-wrap:wrap}
+html[data-af-bigtext] .sortby select{max-width:100%;min-width:0}
+html[data-af-bigtext] :is(h1,h2,h3,.who b,.who small,.mt p){overflow-wrap:anywhere;min-width:0}
+html[data-af-bigtext] .who>*{min-width:0}
+html[data-af-bigtext] :is(.tband h2,.shelfbar span,.runbox .sec small){white-space:normal;min-width:0}
+html[data-af-bigtext] .tgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+html[data-af-bigtext] .tgrid>*{min-width:0;overflow-wrap:anywhere}
+html[data-af-bigtext] .lk{white-space:normal;min-width:0}
+html[data-af-bigtext] .strip{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))!important}
+html[data-af-bigtext] .stat b,html[data-af-bigtext] .stat.w b{white-space:normal;line-height:1.1;overflow-wrap:anywhere}
+html[data-af-bigtext] .stat:last-child{flex-wrap:wrap}
+html[data-af-bigtext] .bar{white-space:normal}
+html[data-af-bigtext] .runbox>summary b{white-space:normal}
+html[data-af-bigtext] .mscore{width:auto;min-width:74px;padding-left:8px;padding-right:8px}
+/* front picture: words, score and photo sit beside or below each other instead of on top */
+html[data-af-bigtext] .hero .hgrid{height:auto;min-height:620px;padding-bottom:64px!important}
+html[data-af-bigtext] .hero .hgrid h1,html[data-af-bigtext] .hero .hgrid h1.long{font-size:clamp(28px,4.6vw,76px)!important;line-height:.98;overflow-wrap:anywhere}
+html[data-af-bigtext] .hero .hgrid h1 span{white-space:normal}
+html[data-af-bigtext] .hero .cta{flex-wrap:wrap}
+html[data-af-bigtext] .hero .hgrid>.score{position:relative;left:auto;right:auto;top:auto;bottom:auto;display:inline-block;margin:28px 0 0 8px}
+html[data-af-bigtext] .hgrid>.score small{max-width:none}
+@media (min-width:701px){html[data-af-bigtext] .hero .hpick,html[data-af-bigtext] .hero .hgrid>.score{max-width:46%}}
+@media (max-width:700px){
+  html[data-af-bigtext] .top{display:flex!important;gap:4px 8px!important}
+  html[data-af-bigtext] .top .brand{flex:1 1 100%;overflow:visible}
+  html[data-af-bigtext] .top .tools{flex:0 1 100%;flex-wrap:wrap;order:2}
+  html[data-af-bigtext] .top .chip{flex:0 1 100%;order:3}
+  html[data-af-bigtext] .top .tabs{order:4}
+  html[data-af-bigtext] nav#nav{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))!important;gap:0!important;padding-left:2px;padding-right:2px}
+  html[data-af-bigtext] nav#nav a{padding:0!important}
+  html[data-af-bigtext] .foot{padding-bottom:calc(var(--af-nav-h,120px) + 20px)!important}
+  html[data-af-bigtext] .af-tray{bottom:calc(var(--af-nav-h,120px) + 8px)}
+  html[data-af-bigtext] .strip{grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))!important}
+  html[data-af-bigtext] .bar{grid-template-columns:minmax(0,1fr)}
+  html[data-af-bigtext] .bar .br{text-align:left}
+  html[data-af-bigtext] .af-teaser-list{grid-template-columns:minmax(0,1fr)}
+  html[data-af-bigtext] .hero .hgrid{display:flex;flex-direction:column;align-items:flex-start}
+  html[data-af-bigtext] .hero .hpick{width:100%;position:relative}
+  html[data-af-bigtext] .hero .cta{position:static;margin:18px 0 0!important}
+  html[data-af-bigtext] .hero .hgrid>.score{order:2}
+  html[data-af-bigtext] .hand{order:3;position:relative;top:auto;right:auto;align-self:center;margin-top:20px}
+  html[data-af-bigtext] .hero .hgrid::after{display:none}
+}

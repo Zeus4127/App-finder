@@ -1521,6 +1521,7 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     swapText(document.querySelector('#sub .help b'), /Each line says which file and date it came from\./, 'Each line says where it came from and when.');
     var list = document.querySelector('#askout ul.alist');
     if (!list) return;
+    all('#askout ul.alist li', function (li) { swapWords(li, /^(\s*)Released this year:/, '$1Released in the last 12 months:'); });
     var seenFull = Object.create(null);
     var seenBiggest = Object.create(null);
     [].slice.call(list.children).forEach(function (li) {
@@ -1646,7 +1647,49 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
     };
   }
 
-  function polish() { nav(); hero(); lists(); mine(); ask(); runHealth(); statusUI(); syncDesignState(); }
+  /* These groups are scored from Apple's US store, so never show them as "Play" categories. Words on screen only:
+     ids, links, search and the saved data keep the name they came with. Ask cleans its own answers. */
+  function swapWords(el, from, to) {
+    [].forEach.call(el.childNodes, function (t) { if (t.nodeType === 3 && from.test(t.nodeValue)) t.nodeValue = t.nodeValue.replace(from, to); });
+  }
+  function playNames() {
+    var was = /\bPlay category:\s*/, now = 'Category: ';
+    all('#main .tgrid b, #main .map title, #main .mmore li', function (el) { swapWords(el, was, now); });
+    all('#main [aria-label*="Play category:"]', function (el) { el.setAttribute('aria-label', el.getAttribute('aria-label').replace(was, now)); });
+  }
+
+  /* Enlarged text: a phone or browser can make the letters bigger without telling the page. Measure a hidden
+     16px letter and the menu words; well above normal turns on the roomier layout (data-af-bigtext in af-fix.css). */
+  function textRoom() {
+    var root = document.documentElement, n = document.getElementById('nav'), probe = document.getElementById('afTextProbe');
+    if (!probe) {
+      probe = document.createElement('span');
+      probe.id = 'afTextProbe';
+      probe.setAttribute('aria-hidden', 'true');
+      probe.textContent = 'A';
+      document.body.appendChild(probe);
+      if (typeof ResizeObserver !== 'undefined') {
+        var ro = new ResizeObserver(function () { textRoom(); });
+        [probe, n, document.querySelector('.brand .bs')].forEach(function (el) { if (el) ro.observe(el); });
+      }
+      window.addEventListener('resize', textRoom);
+    }
+    var link = n && n.querySelector('a'), word = 0;
+    if (link && link.firstChild) {
+      var r = document.createRange();
+      r.selectNodeContents(link);
+      var box = r.getClientRects()[0];
+      word = box ? box.height : 0;
+    }
+    var on = probe.getBoundingClientRect().height > 18.4 || word > 25;
+    if (on !== root.hasAttribute('data-af-bigtext')) { if (on) root.setAttribute('data-af-bigtext', ''); else root.removeAttribute('data-af-bigtext'); }
+    if (on && n) {
+      var h = Math.ceil(n.getBoundingClientRect().height) + 'px';
+      if (root.style.getPropertyValue('--af-nav-h') !== h) root.style.setProperty('--af-nav-h', h);
+    }
+  }
+
+  function polish() { nav(); playNames(); textRoom(); hero(); lists(); mine(); ask(); runHealth(); statusUI(); syncDesignState(); }
   var watch = new MutationObserver(function () { polish(); watch.takeRecords(); });
   ['nav', 'hero', 'main', 'sub', 'status', 'strip'].forEach(function (id) {
     var el = document.getElementById(id);
@@ -1704,7 +1747,7 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
       setTimeout(function () {
         caches.keys().then(function (names) {
           var afNames = names.filter(function (n) { return n.indexOf('af-') === 0; });
-          var keepName = afNames.indexOf('af-wave15-v4') >= 0 ? 'af-wave15-v4' : afNames.pop();
+          var keepName = afNames.indexOf('af-wave15-v5') >= 0 ? 'af-wave15-v5' : afNames.pop();
           afNames.forEach(function (n) { if (n !== keepName) caches.delete(n).catch(function () {}); });
           return keepName ? caches.open(keepName) : null;
         }).then(function (c) {
