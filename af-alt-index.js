@@ -72,7 +72,9 @@ window.AF_ALT_INDEX=[
    2. Preserves the last good saved copy when a download is cut off, empty, wrong-shape, or HTTP error
    3. Separates true offline vs online incomplete/server-error vs old data vs health warning into one shared status state
    4. Applies single-source app names, versions, availability, and measured sizes from app-version.json
-   5. Normalises residual scan wording and drops incomplete Ask category cards */
+   5. Normalises residual scan wording and drops incomplete Ask category cards
+   6. Shows every genre label in plain English (tidyBoard, tidyFact)
+   7. Joins the overseas counts that turn out to be the same genre, so each genre shows one total (joinOverseas) */
 (function(){
   if(typeof window==='undefined'||typeof window.fetch!=='function')return;
   var origFetch=window.fetch,DB='AppFinderSaved';
@@ -193,6 +195,9 @@ window.AF_ALT_INDEX=[
     return null;
   }
 
+  /* Bargain Finder shows past sales only. If a scan brings back the old claim, the page still shows the true words. */
+  var TRUE_BARGAIN='Recorded past car sales from auctions, Queensland buying costs and checklists to use before you buy. Past sales only, not a valuation.';
+  var FALSE_BARGAIN=/fair price|carsales|what to offer|walk away/i;
   function tidyMine(text){
     return load('app-version.json').then(function(r){return r.ok?r.json():null;}).catch(function(){return null;}).then(function(v){
       var data=JSON.parse(text);
@@ -202,6 +207,7 @@ window.AF_ALT_INDEX=[
         if(c.market&&typeof c.market.from==='string'){
           c.market=Object.assign({},c.market,{from:c.market.from.replace(/\binstalls\b/gi,'US App Store ratings')});
         }
+        if(c.id==='bargain-finder'&&(FALSE_BARGAIN.test(c.what||'')||!/not a valuation/i.test(c.what||'')))c.what=TRUE_BARGAIN;
         var m=appMeta(v,c.id);
         if(m){
           if(m.name)c.name=m.name;
@@ -252,6 +258,104 @@ window.AF_ALT_INDEX=[
     }catch(_){return text;}
   }
 
+  /* Genre labels: the scan saves each label in the language of the store it came from.
+     Known labels are translated here, before any page sees them. A label nobody has listed shows as Games or Other, never raw. */
+  var GENRES={
+    'Books':'Livros|Livres|Bücher|Libros|Libri|Boeken|ブック|도서|圖書|书籍|書籍|图书|Böcker',
+    'Business':'Negócios|Économie et entreprise|Entreprise|Wirtschaft|Negocios|Economía y empresa|ビジネス|비즈니스|商業|商务|Economia|Zakelijk|Näringsliv',
+    'Developer Tools':'Ferramentas para desenvolvedores|Outils de développement|Outils pour développeurs|Entwickler-Tools|Entwicklertools|Herramientas para desarrolladores|開発ツール|デベロッパツール|개발자 도구|開發者工具|开发者工具|Para desarrolladores|Para desenvolvedores|软件开发工具|開發人員工具|Sviluppatori|Ontwikkelaarstools|Utvecklarverktyg',
+    'Education':'Educação|Éducation|Bildung|Educación|教育|교육|Istruzione|Onderwijs|Utbildning',
+    'Entertainment':'Entretenimento|Divertissement|Unterhaltung|Entretenimiento|エンターテインメント|엔터테인먼트|娛樂|娱乐|Underhållning|Intrattenimento|Amusement',
+    'Finance':'Finanças|Finances|Finanzen|Finanzas|ファイナンス|금융|財經|财务|理財|Finanza|Financiën|Finans',
+    'Food & Drink':'Gastronomia e bebidas|Comida e bebida|Cuisine et boissons|Essen und Trinken|Essen & Trinken|Comida y bebida|Comida y bebidas|Gastronomía y bebidas|フード/ドリンク|음식 및 음료|美食佳飲|美食佳饮|Cibi e bevande|Eten en drinken|Mat och dryck',
+    'Games':'Jogos|Jeux|Spiele|Juegos|Giochi|ゲーム|게임|游戏|遊戲|Game|Spel',
+    'Graphics & Design':'Gráficos e design|Graphisme et design|Grafik und Design|Gráficos y diseño|グラフィック/デザイン|그래픽 및 디자인|圖形與設計|图形和设计|Diseño gráfico|Artes gráficas e design|图形与设计|圖像與設計|Grafica e design|Grafisch en ontwerp|Grafik och design',
+    'Health & Fitness':'Saúde e fitness|Forme et santé|Gesundheit und Fitness|Salud y fitness|Salud y forma física|ヘルスケア/フィットネス|건강 및 피트니스|健康與瘦身|健康與健身|健康健美|Salute e benessere|Gezondheid en fitness|Hälsa och motion',
+    'Kids':'Crianças|Infantil|Enfants|Kinder|Niños|子ども向け|어린이|兒童|儿童',
+    'Lifestyle':'Estilo de vida|Style de vie|ライフスタイル|라이프스타일|生活風格|生活|Stili e tendenze|Livsstil',
+    'Magazines & Newspapers':'Magazines|Revistas e jornais|Magazines et journaux|Zeitungen und Zeitschriften|Zeitschriften und Zeitungen|Revistas y periódicos|雑誌/新聞|잡지 및 신문|雜誌與報紙|報章雜誌|报刊杂志|Tijdschriften en kranten|Tidskrifter och dagstidningar',
+    'Medical':'Medicina|Médecine|Medizin|メディカル|의료|醫療|医疗|醫藥|Geneeskunde|Medicin',
+    'Music':'Música|Musique|Musik|ミュージック|음악|音樂|音乐|Musica|Muziek',
+    'Navigation':'Navegação|Navegación|ナビゲーション|내비게이션|導航|导航|Navigazione|Navigatie|Navigering',
+    'News':'Notícias|Actualités|Nachrichten|Noticias|ニュース|뉴스|新聞|新闻|Nieuws|Nyheter',
+    'Photo & Video':'Foto e vídeo|Photo et vidéo|Foto und Video|Foto y video|Foto y vídeo|Fotografía y video|写真/ビデオ|사진 및 비디오|攝影與錄影|照片與影片|摄影与录像|照片和影片|相片與影片|照片和视频|Foto e video|Foto en video|Foto och video',
+    'Productivity':'Produtividade|Productivité|Produktivität|Productividad|仕事効率化|생산성|生產力工具|生產力|效率|Produttività|Productiviteit|Produktivitet',
+    'Reference':'Referência|Référence|Références|Nachschlagewerke|Referencia|辞書/辞典/その他|참고|參考|参考|参考资料|Consultazione|Naslagwerken|Referens',
+    'Shopping':'Compras|ショッピング|쇼핑|購物|购物|Acquisti|Winkelen',
+    'Social Networking':'Redes sociais|Réseaux sociaux|Soziale Netze|Redes sociales|ソーシャルネットワーキング|소셜 네트워킹|社交|社群|社交網路|社交网络|Social network|Sociala nätverk|社交網絡|Sociaal netwerken',
+    'Sports':'Esportes|Sport|Deportes|スポーツ|스포츠|體育|运动|體育運動|体育|運動',
+    'Travel':'Viagens|Voyages|Reisen|Viajes|旅行|여행|旅遊|旅游|Viaggi|Reizen|Resor',
+    'Utilities':'Utilidades|Utilitários|Utilitaires|Dienstprogramme|ユーティリティ|유틸리티|工具程式|工具|Utility|Verktyg|Diensten',
+    'Weather':'Tempo|Clima|Météo|Wetter|Tiempo|Meteorología|天気|날씨|天氣|天气|Previsão do tempo|Meteorologia|Het weer|Väder',
+    'Stickers':'貼圖|贴纸|ステッカー|스티커','Catalogs':'','Other':'','niche':''
+  };
+  /* Google Play's own category names are already plain English, so they keep their own name. */
+  var PLAY='Art & Design|Auto & Vehicles|Beauty|Books & Reference|Comics|Communication|Dating|Events|House & Home|Libraries & Demo|Maps & Navigation|Music & Audio|News & Magazines|Parenting|Personalization|Photography|Social|Tools|Travel & Local|Video Players & Editors';
+  var SUBGENRES='Action|Adventure|Arcade|Board|Card|Casino|Casual|Dice|Educational|Family|Indie|Music|Puzzle|Racing|Role Playing|Simulation|Sports|Strategy|Trivia|Word';
+  function genreKey(s){
+    s=String(s==null?'':s);
+    if(s.normalize)s=s.normalize('NFKC');
+    return s.replace(/[\u00ad\u200b-\u200d\ufeff]/g,'').replace(/\s+/g,' ').trim().toLowerCase();
+  }
+  var genreOf=Object.create(null);
+  Object.keys(GENRES).forEach(function(en){
+    genreOf[genreKey(en)]=en;
+    GENRES[en].split('|').forEach(function(x){if(x)genreOf[genreKey(x)]=en;});
+  });
+  PLAY.split('|').forEach(function(x){genreOf[genreKey(x)]=x;});
+  SUBGENRES.split('|').forEach(function(x){genreOf[genreKey('Games: '+x)]='Games: '+x;});
+  function plainGenre(raw,kind){
+    var k=genreKey(raw);
+    if(!k)return raw;
+    /* Google Play names a game's genre on its own (Casual, Puzzle), so a game genre is tried under Games too. */
+    var g=genreOf['games: '+k];
+    return (kind==='game'&&g)||genreOf[k]||g||(kind==='game'||/^games\b/.test(k)?'Games':'Other');
+  }
+  function tidyBoard(text){
+    try{
+      var d=JSON.parse(text);
+      [d.items,d.top,d.look].forEach(function(list){
+        if(!Array.isArray(list))return;
+        list.forEach(function(x){if(x&&x.genre)x.genre=plainGenre(x.genre,x.kind);});
+      });
+      return JSON.stringify(d);
+    }catch(_){return text;}
+  }
+  function tidyFact(f){
+    if(!f||typeof f.text!=='string')return f;
+    var c=Object.assign({},f),raw='',kind='';
+    function put(k,g){raw=g;kind=k;return plainGenre(g,k);}
+    c.text=f.text
+      .replace(/ \((app|game), ([^()]+)\): (?=[A-Z]+, score )/,function(_,k,g){return ' ('+k+', '+put(k,g)+'): ';})
+      .replace(/^(Overlooked: .+ \()([^()]+)(?=\) is popular and earning)/,function(_,a,g){return a+put('',g);})
+      .replace(/^(\d+) (.+?)(?= app\(s\) chart overseas )/,function(_,n,g){return n+' '+put('',g);});
+    if(Array.isArray(f.tags))c.tags=f.tags.map(function(t){return plainTag(t,raw,kind,f.niche);});
+    return c;
+  }
+  /* A search tag that is the fact's own genre, a listed label, or not in English letters is shown in English too.
+     The scan's own lower-case topic words (game, music, overseas) are left alone. */
+  function plainTag(t,raw,kind,niche){
+    if(typeof t!=='string'||t===niche)return t;
+    if(raw&&genreKey(t)===genreKey(raw))return plainGenre(t,kind);
+    if(/^[a-z0-9 ]+$/.test(t))return t;
+    return genreOf[genreKey(t)]||(/[^\u0000-\u024f\u2000-\u206f]|[\u00c0-\u024f]/.test(t)?plainGenre(t,kind):t);
+  }
+  /* The scan counts each overseas app once, by its Apple ID, under the genre name of one store. The same genre in two
+     languages therefore gives two lines about different apps, and adding them gives the true total.
+     Only lines from the same scan day with the same sentence are added. */
+  function joinOverseas(facts){
+    var first=Object.create(null);
+    return facts.filter(function(f){
+      var m=f&&typeof f.text==='string'&&/^(\d+) (.+?)( app\(s\) chart overseas .*)$/.exec(f.text);
+      if(!m)return true;
+      var key=[m[2],m[3],(f.source&&f.source.date)||''].join('|'),was=first[key];
+      if(!was){first[key]={fact:f,n:Number(m[1])};return true;}
+      was.n+=Number(m[1]);
+      was.fact.text=was.n+' '+m[2]+m[3];
+      return false;
+    });
+  }
+
   function tidyAsk(text){
     try{
       var d=JSON.parse(text);
@@ -266,7 +370,8 @@ window.AF_ALT_INDEX=[
         d.facts=d.facts.filter(function(f){
           var t=f&&f.text?String(f.text):'';
           return !/:\s*makers in the top\s*,/i.test(t);
-        });
+        }).map(tidyFact);
+        d.facts=joinOverseas(d.facts);
       }
       return JSON.stringify(d);
     }catch(_){return text;}
@@ -308,6 +413,7 @@ window.AF_ALT_INDEX=[
 
   function transform(name,text){
     if(name==='data/my_apps.json')return tidyMine(text);
+    if(name==='data/board.json')return Promise.resolve(tidyBoard(text));
     if(name==='data/site.json')return Promise.resolve(tidySite(text));
     if(name==='data/ask_index.json')return Promise.resolve(tidyAsk(text));
     return Promise.resolve(text);

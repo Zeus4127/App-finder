@@ -1747,7 +1747,7 @@ new MutationObserver(name).observe(document.querySelector('title'),{childList:tr
       setTimeout(function () {
         caches.keys().then(function (names) {
           var afNames = names.filter(function (n) { return n.indexOf('af-') === 0; });
-          var keepName = afNames.indexOf('af-wave15-v5') >= 0 ? 'af-wave15-v5' : afNames.pop();
+          var keepName = afNames.indexOf('af-wave15-v6') >= 0 ? 'af-wave15-v6' : afNames.pop();
           afNames.forEach(function (n) { if (n !== keepName) caches.delete(n).catch(function () {}); });
           return keepName ? caches.open(keepName) : null;
         }).then(function (c) {
