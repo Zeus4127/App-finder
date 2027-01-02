@@ -1,5 +1,5 @@
 {
-  "generated_at": "2027-01-01",
+  "generated_at": "2027-01-02",
   "base_commit": "dd52f68929d234a45b5c4efc88e8c470a3de8192",
   "allowed_app_icons": [
     "app-bargain-finder.png",
@@ -18,58 +18,58 @@
       "mode": "exact",
       "role": "Overwritten every daily scan — must carry into engine",
       "must_contain": [
-        "af-wave15-v5",
-        "af-fix.js?v=15e",
+        "af-wave15-v6",
+        "af-fix.js?v=15f",
         "free-apps.html",
         "af-swaps.json",
         "app-version.json",
         "isValidData"
       ],
-      "sha256": "e6ce3103f5fcf2c91348355da1fd14489aec6bee6b363e7319a4363b4bf5c83c"
+      "sha256": "12686123088466737d1b9ab229040a8fbcdeddef90ed8831d3df0be36a89fcf0"
     },
     {
       "path": "index.html",
       "mode": "exact",
       "role": "Overwritten by daily scan (reverted in 6d91021) — must carry into engine",
       "must_contain": [
-        "af-fix.css?v=15e",
-        "af-alt-index.js?v=15e",
-        "af-fix.js?v=15e"
+        "af-fix.css?v=15f",
+        "af-alt-index.js?v=15f",
+        "af-fix.js?v=15f"
       ],
-      "sha256": "f45042109e263e6de3619373b6754029a081a4d79f58fce87b0c4ab2755a6a45"
+      "sha256": "9de1b54a27e0d4d96fa9f3e2d0471d1d8098474717a4327dfd058c77873167cc"
     },
     {
       "path": "my-apps.html",
       "mode": "exact",
       "role": "Overwritten by daily scan (reverted in 6d91021) — must carry into engine",
       "must_contain": [
-        "af-fix.css?v=15e",
-        "af-alt-index.js?v=15e",
-        "af-fix.js?v=15e"
+        "af-fix.css?v=15f",
+        "af-alt-index.js?v=15f",
+        "af-fix.js?v=15f"
       ],
-      "sha256": "fb29194af619efd9e056aff430a5e0f6e6c48a919d12b0b605bf7afe1a5a1548"
+      "sha256": "4f096caf0f888591fd24f93bd397a49b8300e00c4ebc6f22ec0fa3fbb51d3c63"
     },
     {
       "path": "ask.html",
       "mode": "exact",
       "role": "Overwritten by daily scan (reverted in 6d91021) — must carry into engine",
       "must_contain": [
-        "af-fix.css?v=15e",
-        "af-alt-index.js?v=15e",
-        "af-fix.js?v=15e"
+        "af-fix.css?v=15f",
+        "af-alt-index.js?v=15f",
+        "af-fix.js?v=15f"
       ],
-      "sha256": "e4ac58452a8c72f96a5a3dcbc4b6db8e7ada27a784ef3775aae7da620fecc7fa"
+      "sha256": "44f84e63f7e7c7e58ee609e3964c64b4bbeea495c00bb5a915199af2a7a1f4cf"
     },
     {
       "path": "all-apps.html",
       "mode": "exact",
       "role": "Overwritten by daily scan (reverted in 6d91021) — must carry into engine",
       "must_contain": [
-        "af-fix.css?v=15e",
-        "af-alt-index.js?v=15e",
-        "af-fix.js?v=15e"
+        "af-fix.css?v=15f",
+        "af-alt-index.js?v=15f",
+        "af-fix.js?v=15f"
       ],
-      "sha256": "a4b95d5d23999672828f4131f2b029646ac500251ffd6824c2567e72ef33a3e1"
+      "sha256": "8da0d3a009c02cb973367b647187d5b0ac7f754b759eec15c51b9dbe283c4743"
     },
     {
       "path": "get-app.html",
@@ -79,7 +79,7 @@
         "data-view=\"getapp\"",
         "id=\"status\"",
         "id=\"apkNotice\"",
-        "af-fix.js?v=15e",
+        "af-fix.js?v=15f",
         "Four pages in the app"
       ],
       "must_not_contain": [
@@ -87,7 +87,7 @@
         "Download for Android (2.9 MB)",
         "All four pages"
       ],
-      "sha256": "b7ebc876ce756dd5fb1cf7627a43abcb91c0835838eaaabf5ac4af9a773c6ab3"
+      "sha256": "19100a1679dbe2f861dbe750d0a541258640a7420091b4b89708df807a153fd5"
     },
     {
       "path": "free-apps.html",
@@ -97,9 +97,9 @@
         "id=\"afFreeRoot\"",
         "id=\"design\"",
         "id=\"designpanel\"",
-        "af-fix.js?v=15e"
+        "af-fix.js?v=15f"
       ],
-      "sha256": "9c1ac1d249ee34f5a601d9a0c2f187db53792b81639d3fa9dc5a59ddc473e8d2"
+      "sha256": "937d018594d03c2d68b16a0ff95b1bb92263734c13bb489478fff27d5bd3b7a3"
     },
     {
       "path": "af-fix.css",
@@ -129,7 +129,7 @@
       "must_not_contain": [
         "atob("
       ],
-      "sha256": "da90790b07575a29a59cf528cf3249c4037e3479a16e5fc17959d5dbf8f76fb0"
+      "sha256": "d7dccae98c67ee558eee19176f2a38ddf0b3f577aed3b81f0707c6594b9f6788"
     },
     {
       "path": "af-alt-index.js",
@@ -142,12 +142,16 @@
         "parseAndValidate",
         "tidyMine",
         "tidyAsk",
-        "tidySite"
+        "tidySite",
+        "tidyBoard",
+        "tidyFact",
+        "joinOverseas",
+        "TRUE_BARGAIN"
       ],
       "must_not_contain": [
         "atob("
       ],
-      "sha256": "aa4f5cc3a1cb6a5ca58c3a5a357b7752d65dfb39bd02829bcb4ee0e9a593799c"
+      "sha256": "a6913dc69c8f64f88010d803430e47dfbd71ca1f24242b595ad1eb5f7c3a4150"
     },
     {
       "path": "af-swaps.json",
@@ -181,10 +185,13 @@
       "mode": "invariants",
       "role": "Daily/measured data file — engine must sync from app-version.json and avoid \"installs\" wording",
       "must_contain": [
-        "\"Quiet Flights\""
+        "\"Quiet Flights\"",
+        "Past sales only, not a valuation."
       ],
       "must_not_contain": [
-        "1.2M installs"
+        "1.2M installs",
+        "fair price",
+        "carsales"
       ]
     },
     {
@@ -231,9 +238,10 @@
       "must_contain": [
         "CARRY-OVER CHECK PASSED",
         "UNEXPECTED_APP_ICON",
-        "readNormalized"
+        "readNormalized",
+        "not a valuation"
       ],
-      "sha256": "c020f071f11d0e7b9489005e03b0ed9329a1345f9fd3a61a81dd78a9d7a70e72"
+      "sha256": "55a24b9883fcf965a94b9d5b1893e55f4b87af82b0a72d2b6a48588f7280f719"
     },
     {
       "path": "tools/make-carry-over.js",
@@ -244,7 +252,7 @@
         "allowed_app_icons",
         "sha256Text"
       ],
-      "sha256": "392b3998fd23b55ec178b624e38f55ec7e66d9f5daa3a8b572c33be9857326d6"
+      "sha256": "66acd5340ed376b0fc86b6c544aece23070f2ea17850ba19498fc0210f384da2"
     },
     {
       "path": "tools/check-privacy.js",

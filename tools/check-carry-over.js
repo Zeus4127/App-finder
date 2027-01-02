@@ -184,6 +184,10 @@ if (fs.existsSync(myPath)) {
           }
         }
       }
+      const bargain = String((byId['bargain-finder'] && byId['bargain-finder'].what) || '');
+      if (/fair price|carsales|what to offer|walk away/i.test(bargain) || !/not a valuation/i.test(bargain)) {
+        failures.push('data/my_apps.json Bargain Finder wording went back to the false claim (it shows past sales only, not a valuation)');
+      }
       if (my.summary && my.summary.apps !== my.apps.length) {
         failures.push(`data/my_apps.json summary.apps (${my.summary.apps}) != apps.length (${my.apps.length})`);
       }
